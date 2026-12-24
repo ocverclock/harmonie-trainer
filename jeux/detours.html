@@ -122,8 +122,13 @@ const gh=()=>K.help===2&&!K.fin&&K.ghost?K.ghost.filter(m=>!picks().includes(m))
 const vdots=(v,p,c)=>v.map((m,i)=>({m,t:tx(c,m,nn(c,mod(m-c.r))),c:p&&p.length===v.length?(m<p[i]?'var(--down)':m>p[i]?'var(--up)':'var(--same)'):near(m,p)}));
 /* ---------- son ---------- */
 let ac,out,src=[],tm=[];const buf={};
-function audio(){if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();out=ac.createDynamicsCompressor();out.connect(ac.destination)}if(ac.state!=='running')ac.resume();return ac}
-function note(m,t,v,len){if(!buf[m]){const sr=ac.sampleRate,n=sr*2.6|0,b=ac.createBuffer(1,n,sr),d=b.getChannelData(0),f=440*2**((m-69)/12);for(let h=1;h<=8&&f*h<sr/2.2;h++){const w=2*Math.PI*f*h*Math.sqrt(1+.0004*h*h)/sr,a=[0,1,.55,.32,.22,.1,.07,.04,.03][h],k=(1.1+.55*h+m/90)/sr;for(let i=0;i<n;i++)d[i]+=a*Math.sin(w*i)*Math.exp(-k*i)}for(let i=0;i<n;i++)d[i]*=.4*Math.min(1,i/(sr*.004))*(1-i/n);buf[m]=b}
+let seen=0,seenT=-1;
+// Sur téléphone, le système peut couper le son (appel, autre page) : on relance un contexte neuf au geste suivant
+function audio(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+ const now=performance.now();if(ac&&(ac.state==='closed'||ac.state==='interrupted'||now-seen>500&&(ac.state!=='running'||ac.currentTime===seenT))){try{const x=ac.close();if(x&&x.catch)x.catch(()=>{})}catch(e){}ac=null;for(const k in buf)delete buf[k]}
+ if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();out=ac.createDynamicsCompressor();out.connect(ac.destination)}
+ if(ac.state!=='running'){const p=ac.resume();if(p&&p.catch)p.catch(()=>{})}seen=now;seenT=ac.currentTime;return ac}
+function note(m,t,v,len){if(!buf[m]){const sr=ac.sampleRate,n=sr*2.6|0,b=ac.createBuffer(1,n,sr),d=b.getChannelData(0),f=440*2**((m-69)/12);for(let h=1;h<=8&&f*h<sr/2.2;h++){const w=2*Math.PI*f*h*Math.sqrt(1+.0004*h*h)/sr,a=[0,1,.55,.32,.22,.1,.07,.04,.03][h],k=(1.1+.55*h+m/90)/sr;const r=Math.exp(-k),q=2*r*Math.cos(w),r2=r*r,lim=Math.min(n,Math.ceil(Math.log(a/3e-4)/k));let y1=-a/r*Math.sin(w),y=0;for(let i=0;i<lim;i++){d[i]+=y;const z=q*y-r2*y1;y1=y;y=z}}for(let i=0;i<n;i++)d[i]*=.4*Math.min(1,i/(sr*.004))*(1-i/n);buf[m]=b}
  const s=ac.createBufferSource(),g=ac.createGain();s.buffer=buf[m];s.connect(g).connect(out);g.gain.setValueAtTime(v,t);g.gain.setValueAtTime(v,t+len);g.gain.linearRampToValueAtTime(0,t+len+.12);s.start(t);s.stop(t+len+.14);src.push(s);s.onended=()=>src=src.filter(x=>x!==s)}
 function tick(t){const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=1100;g.gain.setValueAtTime(.1,t);g.gain.exponentialRampToValueAtTime(.001,t+.05);o.connect(g).connect(out);o.start(t);o.stop(t+.06);src.push(o)}
 const bass=c=>36+mod(c.r-36),spread=(v,t,len,vol=.32,n0=0)=>{const g=Math.min(gap,len*.5/(v.length+n0)),a=[...v].sort((x,y)=>x-y);a.forEach((m,i)=>{const d=g*(i+n0);note(m,t+d,vol,Math.max(.15,len-d))})},hit=(c,v,t,len)=>{note(bass(c),t,.55,len);spread(v,t,len,.32,1)};

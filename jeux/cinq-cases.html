@@ -300,11 +300,16 @@ function draw(){
 let view2=-1;
 /* ---------- son : corde pincée (Karplus-Strong) ---------- */
 let ac,out;const buf={};
-function audio(){if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();out=ac.createDynamicsCompressor();out.connect(ac.destination)}if(ac.state!=='running')ac.resume();return ac}
+let seen=0,seenT=-1;
+// Sur téléphone, le système peut couper le son (appel, autre page) : on relance un contexte neuf au geste suivant
+function audio(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+ const now=performance.now();if(ac&&(ac.state==='closed'||ac.state==='interrupted'||now-seen>500&&(ac.state!=='running'||ac.currentTime===seenT))){try{const x=ac.close();if(x&&x.catch)x.catch(()=>{})}catch(e){}ac=null;for(const k in buf)delete buf[k]}
+ if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();out=ac.createDynamicsCompressor();out.connect(ac.destination)}
+ if(ac.state!=='running'){const p=ac.resume();if(p&&p.catch)p.catch(()=>{})}seen=now;seenT=ac.currentTime;return ac}
 // Deux timbres doux, par addition d'harmoniques : [chute des harmoniques, point d'attaque, amortissement, amortissement des aigus, bruit d'attaque]
 const TIM={nylon:[.95,.19,1.4,.5,.05],jazz:[1.35,.27,.8,.42,.015]};let tim='nylon';try{const x=localStorage.getItem('cinqcases-timbre');if(TIM[x])tim=x}catch(e){}
 function render(m,sr,nom){const[roll,pos,dk,dh,nz]=TIM[nom],n=sr*2.8|0,d=new Float32Array(n),f=440*2**((m-69)/12);let pk=0,lp=0;
- for(let h=1;h<=14&&f*h<Math.min(4200,sr/2.3);h++){const a=Math.abs(Math.sin(Math.PI*h*pos))/h**roll*(f*h)/(f*h+260),w=2*Math.PI*f*h/sr,k=Math.exp(-(dk+dh*(h-1)+(m-40)*.02)/sr);let e=a;for(let i=0;i<n;i++){d[i]+=e*Math.sin(w*i);e*=k}}
+ for(let h=1;h<=14&&f*h<Math.min(4200,sr/2.3);h++){const a=Math.abs(Math.sin(Math.PI*h*pos))/h**roll*(f*h)/(f*h+260),w=2*Math.PI*f*h/sr,k=Math.exp(-(dk+dh*(h-1)+(m-40)*.02)/sr);const q=2*k*Math.cos(w),k2=k*k;let y1=-a/k*Math.sin(w),y=0;const lim=Math.min(n,Math.ceil(Math.log(a/3e-4)/-Math.log(k)));for(let i=0;i<lim;i++){d[i]+=y;const z=q*y-k2*y1;y1=y;y=z}}
  for(let i=0;i<sr*.03;i++){lp+=.12*((Math.random()*2-1)-lp);d[i]+=lp*nz*4*Math.exp(-i/(sr*.006))}
  for(let i=0;i<n;i++){d[i]*=Math.min(1,i/(sr*.003))*(1-i/n);pk=Math.max(pk,Math.abs(d[i]))}for(let i=0;i<n;i++)d[i]*=.75/pk;return d}
 function pluck(m,t,v,len){const id=tim+m;if(!buf[id]){const d=render(m,ac.sampleRate,tim),b=ac.createBuffer(1,d.length,ac.sampleRate);b.getChannelData(0).set(d);buf[id]=b}
