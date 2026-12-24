@@ -86,7 +86,8 @@ input[type=range]{width:100%;height:44px;accent-color:var(--ink)}
 .band .sel{min-height:46px;border:0;border-radius:10px;background:var(--bg);padding:8px 10px;font-size:16px}
 </style>
 <section class="band"><div class="w">
-<h2>Notes de l'accord</h2><div class="row" id="arp"></div>
+<h2>Son de la guitare</h2><div class="row" id="tim"></div>
+<div class="opt"><h2>Notes de l'accord</h2><div class="row" id="arp"></div></div>
 <div class="l3 opt"><h2>Aide sur le manche</h2><div class="row" id="aid"></div>
 <div class="opt"><h2>Où tu poses la main</h2></div>
 <p>Cinq zones, une par forme CAGED de l'accord de tonique. Bats le par dans les cinq et tu traverses la grille partout.</p>
@@ -204,8 +205,10 @@ function tweak(s,f){const had=K.pick[s]===f;if(had)delete K.pick[s];else K.pick[
  K.say=(had?`Tu enlèves ${nm}.`:`Tu ajoutes ${nm}${iv?'':', une couleur en plus de l’accord'}.`)+(K.c.iv[3]&&iv!==K.c.iv[3]?h7?` ${DEG[K.c.iv[3][2]][0].toUpperCase()+DEG[K.c.iv[3][2]].slice(1)} est dans ton accord.`:` Ton accord n’a pas ${DEG[K.c.iv[3][2]]}.`:'');strum();draw()}
 // Écart entre deux notes d'un accord, en secondes ; réglage commun aux jeux
 const ARP=[[0,'Plaqué'],[.035,'Égrené'],[.09,'Arpège']];let gap=.035;try{const g=parseFloat(localStorage.getItem('jeux-ecart'));if(ARP.some(a=>a[0]===g))gap=g}catch(e){}
+const drawTim=()=>$('tim').innerHTML=[['nylon','Nylon'],['jazz','Électrique douce']].map(a=>`<button data-v="${a[0]}" aria-pressed="${a[0]===tim}">${a[1]}</button>`).join('');
+$('tim').onclick=e=>{const b=e.target.closest('button');if(!b)return;tim=b.dataset.v;try{localStorage.setItem('cinqcases-timbre',tim)}catch(x){}drawTim();if(jam)return;const has=S.lvl===2||S.lvl===1&&K&&K.pick&&Object.keys(K.pick).length>1;if(has)hear();else{audio();playing.forEach(s=>{try{s.stop()}catch(x){}});[48,52,55,60,64].forEach((m,i)=>pluck(m,ac.currentTime+.02+(gap||.012)*i,.5,2.2))}};
 const drawArp=()=>$('arp').innerHTML=ARP.map(a=>`<button data-v="${a[0]}" aria-pressed="${a[0]===gap}">${a[1]}</button>`).join('');
-$('arp').onclick=e=>{const b=e.target.closest('button');if(!b)return;gap=+b.dataset.v;try{localStorage.setItem('jeux-ecart',gap)}catch(e){}drawArp();hear()};drawArp();
+$('arp').onclick=e=>{const b=e.target.closest('button');if(!b)return;gap=+b.dataset.v;try{localStorage.setItem('jeux-ecart',gap)}catch(e){}drawArp();hear()};drawArp();queueMicrotask(drawTim);
 function hear(){if(S.lvl===3||!K||!K.c)return;if(S.lvl===2||Object.keys(K.pick).length>1){playing.forEach(s=>{try{s.stop()}catch(e){}});strum()}}
 const win=b=>[b<=2?0:b-1,Math.max(4,b+3)];
 // Niveau 1 : accepte la forme complète ou partielle, septième facultative, cordes à vide si elles sont dans l'accord
@@ -298,9 +301,14 @@ let view2=-1;
 /* ---------- son : corde pincée (Karplus-Strong) ---------- */
 let ac,out;const buf={};
 function audio(){if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();out=ac.createDynamicsCompressor();out.connect(ac.destination)}if(ac.state!=='running')ac.resume();return ac}
-function pluck(m,t,v,len){if(!buf[m]){const sr=ac.sampleRate,N=Math.round(sr/(440*2**((m-69)/12))),n=sr*2.4|0,b=ac.createBuffer(1,n,sr),d=b.getChannelData(0);let y=0;for(let i=0;i<N;i++){y=.5*y+.5*(Math.random()*2-1);d[i]=y}
-  for(let i=N;i<n;i++)d[i]=.4985*(d[i-N]+d[i-N+1<i?i-N+1:i-N]);for(let i=0;i<n;i++)d[i]*=1-i/n;buf[m]=b}
- const s=ac.createBufferSource(),g=ac.createGain();s.buffer=buf[m];s.connect(g).connect(out);g.gain.setValueAtTime(v,t);g.gain.setValueAtTime(v,t+len*.85);g.gain.linearRampToValueAtTime(0,t+len);s.start(t);s.stop(t+len+.02);playing.push(s);s.onended=()=>playing=playing.filter(x=>x!==s)}
+// Deux timbres doux, par addition d'harmoniques : [chute des harmoniques, point d'attaque, amortissement, amortissement des aigus, bruit d'attaque]
+const TIM={nylon:[.95,.19,1.4,.5,.05],jazz:[1.35,.27,.8,.42,.015]};let tim='nylon';try{const x=localStorage.getItem('cinqcases-timbre');if(TIM[x])tim=x}catch(e){}
+function render(m,sr,nom){const[roll,pos,dk,dh,nz]=TIM[nom],n=sr*2.8|0,d=new Float32Array(n),f=440*2**((m-69)/12);let pk=0,lp=0;
+ for(let h=1;h<=14&&f*h<Math.min(4200,sr/2.3);h++){const a=Math.abs(Math.sin(Math.PI*h*pos))/h**roll*(f*h)/(f*h+260),w=2*Math.PI*f*h/sr,k=Math.exp(-(dk+dh*(h-1)+(m-40)*.02)/sr);let e=a;for(let i=0;i<n;i++){d[i]+=e*Math.sin(w*i);e*=k}}
+ for(let i=0;i<sr*.03;i++){lp+=.12*((Math.random()*2-1)-lp);d[i]+=lp*nz*4*Math.exp(-i/(sr*.006))}
+ for(let i=0;i<n;i++){d[i]*=Math.min(1,i/(sr*.003))*(1-i/n);pk=Math.max(pk,Math.abs(d[i]))}for(let i=0;i<n;i++)d[i]*=.75/pk;return d}
+function pluck(m,t,v,len){const id=tim+m;if(!buf[id]){const d=render(m,ac.sampleRate,tim),b=ac.createBuffer(1,d.length,ac.sampleRate);b.getChannelData(0).set(d);buf[id]=b}
+ const s=ac.createBufferSource(),g=ac.createGain();s.buffer=buf[id];s.connect(g).connect(out);g.gain.setValueAtTime(v,t);g.gain.setValueAtTime(v,t+len*.85);g.gain.linearRampToValueAtTime(0,t+len);s.start(t);s.stop(t+len+.02);playing.push(s);s.onended=()=>playing=playing.filter(x=>x!==s)}
 function tick(t,hi){const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=hi?1500:1000;g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.05);o.connect(g).connect(out);o.start(t);o.stop(t+.06);playing.push(o)}
 function comp(c,t,beats,spb){const b=28+mod(c.bass-28);pluck(b,t,.6,spb*Math.min(beats,2)*.95);if(beats>2)pluck(b+(c.iv[2][0]===7?7:c.iv[2][0]),t+2*spb,.45,spb*1.9);
  const v=c.iv.map(x=>52+mod(c.root+x[0]-52));for(let k=1;k<beats;k+=2){const g=Math.min(gap||.012,spb*.12);v.sort((a,b)=>a-b).forEach((m,i)=>pluck(m,t+k*spb+i*g,.2,spb*.8))}}

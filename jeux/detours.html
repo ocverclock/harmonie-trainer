@@ -17,7 +17,7 @@ select{min-height:44px;font-size:16px;border:0;border-radius:10px;background:var
 .w{max-width:760px;margin:auto;padding:0 16px}.row{display:flex;flex-wrap:wrap;gap:8px}[hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 header{padding:16px 0 10px;display:flex;align-items:center;justify-content:space-between;gap:12px}h1{font-size:clamp(28px,9vw,42px)}
-#lvl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-bottom:10px}#lvl button{padding:8px 1px;font-size:14px}
+#lvl{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px}#lvl button{flex:1 1 30%}#lvl button{padding:8px 1px;font-size:14px}
 #why{margin:0 0 10px;color:var(--soft);font-size:15px}
 #ask{font:400 clamp(21px,6.4vw,32px)/1.15 "Bowlby One",Impact,sans-serif;margin:4px 0 10px}
 #seq{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px}
@@ -36,13 +36,14 @@ footer{background:var(--deep);padding:22px 0 36px}footer p{max-width:62ch;margin
 </style></head><body>
 <div class="w">
 <header><h1>Détours</h1><select id="ton" aria-label="Tonalité"></select></header>
-<nav id="lvl" aria-label="Niveau"><button data-l="1">Préparer</button><button data-l="4">Voyager</button><button data-l="2">Remplacer</button><button data-l="3">Ma grille</button></nav>
+<nav id="lvl" aria-label="Niveau"><button data-l="1">Préparer</button><button data-l="4">Voyager</button><button data-l="5">Couleurs</button><button data-l="2">Remplacer</button><button data-l="3">Ma grille</button></nav>
 <p id="why"></p><div id="ask"></div><div id="seq"></div><p id="msg" role="status" aria-live="polite"></p>
 </div>
 <div id="pbox"><div id="pw"><svg id="pn" role="group" aria-label="Clavier de piano"></svg></div></div>
 <div class="w">
 <div id="key"><span><b style="color:var(--down)">orange</b> : la voix descend</span><span><b style="color:var(--up)">bleu</b> : elle monte</span><span><b>gris</b> : elle reste</span></div>
 <div class="row" id="act"></div>
+<div id="fam" class="opt"><h2>Famille</h2><div class="row" id="col"></div></div>
 <div id="trip" class="opt"><h2>Trajet</h2><div class="row" id="mode"></div></div>
 <div id="board"></div>
 <div id="l3">
@@ -65,14 +66,14 @@ footer{background:var(--deep);padding:22px 0 36px}footer p{max-width:62ch;margin
 {
 const $=i=>document.getElementById(i),mod=n=>((n%12)+12)%12,LET='CDEFGAB',LV=[0,2,4,5,7,9,11],FR=['Do','Ré','Mi','Fa','Sol','La','Si'];
 const KEYS=['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
-const Q={maj7:[0,4,7,11],7:[0,4,7,10],m7:[0,3,7,10],m7b5:[0,3,6,10],dim7:[0,3,6,9]},SUF={maj7:'maj7',7:'7',m7:'m7',m7b5:'m7♭5',dim7:'°7'};
-const OKX={maj7:[2,9,6],7:[1,2,3,6,8,9],m7:[2,5,9],m7b5:[2,5,8],dim7:[]};
+const Q={maj7:[0,4,7,11],7:[0,4,7,10],m7:[0,3,7,10],m7b5:[0,3,6,10],dim7:[0,3,6,9],mM7:[0,3,7,11],s6:[0,4,7,9],m6:[0,3,7,9]},SUF={maj7:'maj7',7:'7',m7:'m7',m7b5:'m7♭5',dim7:'°7',mM7:'m(maj7)',s6:'6',m6:'m6'};
+const OKX={maj7:[2,9,6],7:[1,2,3,6,8,9],m7:[2,5,9],m7b5:[2,5,8],dim7:[],mM7:[2,5,9],s6:[2,6],m6:[2,5]};
 const DEG=['la fondamentale','la neuvième bémol','la neuvième','la neuvième augmentée','la tierce','la onzième','la onzième augmentée','la quinte','la treizième bémol','la treizième','la septième mineure','la septième majeure'];
 const sgn=d=>d>0?'♯'.repeat(d):'♭'.repeat(-d),dev=(l,pc)=>{let d=mod(pc-LV[l]);return d>6?d-12:d};
 const SIMPLE=[[0,0],[1,-1],[1,0],[2,-1],[2,0],[3,0],[3,1],[4,0],[5,-1],[5,0],[6,-1],[6,0]];
 function mk(l,pc,q,fn){l=((l%7)+7)%7;pc=mod(pc);const d=dev(l,pc),nm=LET[l]+sgn(d);if(Math.abs(d)>1||['C♭','F♭','B♯','E♯'].includes(nm))l=SIMPLE[pc][0];return{l,r:pc,q,fn,name:LET[l]+sgn(dev(l,pc))+SUF[q]}}
-const nn=(c,iv)=>{const k=Q[c.q].indexOf(iv);let l;if(k>=0)l=(c.l+2*k)%7;else l=(c.l+[0,1,1,1,2,3,3,4,5,5,6,6][iv])%7;const pc=mod(c.r+iv),d=dev(l,pc);return Math.abs(d)>1?FR[SIMPLE[pc][0]]+sgn(SIMPLE[pc][1]):FR[l]+sgn(d)};
-const deg=(c,iv)=>{const k=Q[c.q].indexOf(iv);return k<0?DEG[iv]:['la fondamentale',iv===3?'la tierce mineure':'la tierce',iv===6?'la quinte diminuée':'la quinte',iv===9?'la septième diminuée':iv===10?'la septième mineure':'la septième majeure'][k]};
+const nn=(c,iv)=>{const k=Q[c.q].indexOf(iv);let l;if(k>=0)l=(c.l+(k===3&&iv===9&&c.q!=='dim7'?5:2*k))%7;else l=(c.l+[0,1,1,1,2,3,3,4,5,5,6,6][iv])%7;const pc=mod(c.r+iv),d=dev(l,pc);return Math.abs(d)>1?FR[SIMPLE[pc][0]]+sgn(SIMPLE[pc][1]):FR[l]+sgn(d)};
+const deg=(c,iv)=>{const k=Q[c.q].indexOf(iv);return k<0?DEG[iv]:['la fondamentale',iv===3?'la tierce mineure':'la tierce',iv===6?'la quinte diminuée':'la quinte',iv===9?(c.q==='dim7'?'la septième diminuée':'la sixte'):iv===10?'la septième mineure':'la septième majeure'][k]};
 /* degrés de la tonalité */
 const DG=[['I',0,'maj7'],['ii',2,'m7'],['iii',4,'m7'],['IV',5,'maj7'],['V',7,'7'],['vi',9,'m7']],IDX={I:0,ii:1,iii:2,IV:3,V:4,vi:5};
 const tonic=()=>{const k=S.key;return[LET.indexOf(k[0]),mod(LV[LET.indexOf(k[0])]-(k[1]?1:0))]};
@@ -88,26 +89,27 @@ const P={ // chemins vers une arrivée t
 const RULE={V:'Cherche une quinte au-dessus de l’arrivée, en septième de dominante.',II:'Cherche un ton au-dessus de l’arrivée.',T:'Cherche un demi-ton au-dessus de l’arrivée. C’est aussi une septième de dominante.',D:'Cherche un demi-ton sous l’arrivée, puis empile des tierces mineures.',B0:'Cherche le IV mineur de l’arrivée : une quarte au-dessus, en m7.',B1:'Cherche un ton sous l’arrivée, en septième de dominante.'};
 const TG=['I','ii','iii','IV','V','vi'];
 const BASES={a:['I–vi–ii–V',['I','vi','ii','V']],g:['I–IV–I–V',['I','IV','I','V']],m:['I–iii–IV–V',['I','iii','IV','V']],d:['IV–iii–ii–I',['IV','iii','ii','I']]};
-let S={lvl:1,trip:'rel',key:'C',bpm:66,base:'a',gaps:{a:['','V','','']},names:1,back:1},marks={},K=null,V=null,sel=-1,loop=null;
+let S={lvl:1,trip:'rel',col:'alt',key:'C',bpm:66,base:'a',gaps:{a:['','V','','']},names:1,back:1},marks={},K=null,V=null,sel=-1,loop=null;
 try{Object.assign(S,JSON.parse(localStorage.getItem('detours')||'{}'));marks=JSON.parse(localStorage.getItem('detours-cartes')||'{}')}catch(e){}
 const save=()=>{try{localStorage.setItem('detours',JSON.stringify(S));localStorage.setItem('detours-cartes',JSON.stringify(marks))}catch(e){}};
-const mkey=(p,t)=>[S.lvl,S.key,p,t].join('|'),ROWS=()=>S.lvl===1?['V','IIV']:['T','D','B'];
-const cards=()=>ROWS().flatMap(p=>TG.filter(t=>!(P[p].maj&&minor(dg(t)))).map(t=>({p,t})));
+const mkey=(p,t)=>[S.lvl,S.key,p,t].join('|'),ROWS=()=>S.lvl===5?FAM[S.col][1]:S.lvl===1?['V','IIV']:['T','D','B'],no=(p,t)=>S.lvl<3&&P[p].maj&&minor(dg(t));
+const cards=()=>ROWS().flatMap(p=>TG.filter(t=>!no(p,t)).map(t=>({p,t})));
 function deal(p,t){stop();let k;if(p)k={p,t};else{let L=cards().filter(x=>marks[mkey(x.p,x.t)]!==1);if(!L.length){K={end:cards().length};return draw()}if(L.length>1&&K&&K.t)L=L.filter(x=>x.p!==K.p||x.t!==K.t);k=L[Math.random()*L.length|0]}
+ if(S.lvl===5)return color(k);
  const T=dg(k.t),goal=P[k.p].f(T),pre=k.p==='T'?[P.IIV.f(T)[0]]:[],old=S.lvl===2?(k.p==='D'?P.V.f(T):P.IIV.f(T)):null;
  K={...k,T,goal,pre,old,q:0,picks:goal.map(()=>[]),bases:[],bad:[],good:[],miss:false,help:0,say:'',fin:false,mod:false};draw();center(60)}
 const cur=()=>K.goal[K.q],picks=()=>K.picks[K.q];
 /* ---------- conduite des voix ---------- */
-function tones(c,rich,min){if(!rich||c.q==='dim7'||c.q==='m7b5')return Q[c.q];return c.q==='maj7'?[4,7,11,2]:c.q==='m7'?[3,7,10,2]:c.fn&&c.fn[0]==='V'&&min?[4,7,10,1]:/^(sub|♭)/.test(c.fn||'')?[4,7,10,2]:[4,9,10,2]}
+function tones(c,rich,min){if(!rich||!['maj7','m7','7'].includes(String(c.q)))return Q[c.q];return c.q==='maj7'?[4,7,11,2]:c.q==='m7'?[3,7,10,2]:c.fn&&c.fn[0]==='V'&&min?[4,7,10,1]:/^(sub|♭)/.test(c.fn||'')?[4,7,10,2]:[4,9,10,2]}
 function voice(c,prev,rich,min,low=52){const pcs=tones(c,rich,min).map(i=>mod(c.r+i)).sort((a,b)=>a-b);let b=null;for(let o=low<52?3:4;o<=6;o++)for(let r=0;r<4;r++){const v=[0,1,2,3].map(i=>pcs[(i+r)%4]+12*(o+(i+r>3?1:0)));if(v[0]<low||v[3]>79)continue;const ref=prev||[59,62,65,69];let d=0;for(let i=0;i<4;i++)d+=Math.abs(v[i]-(ref[i]??ref.at(-1)));if(!b||d<b.d)b={v,d}}return b.v}
 /* ---------- clavier : Do3 à Si5 ---------- */
-const LOW=48,HIGH=83,WH=[0,2,4,5,7,9,11],KW=44,BH=104,KH=172;const wi=m=>Math.floor((m-LOW)/12)*7+WH.filter(x=>x<=mod(m)).length-1,blk=m=>!WH.includes(mod(m)),kx=m=>blk(m)?(wi(m)+1)*KW:(wi(m)+.5)*KW;
+let KW=44;const LOW=48,HIGH=83,WH=[0,2,4,5,7,9,11],BH=104,KH=172;const wi=m=>Math.floor((m-LOW)/12)*7+WH.filter(x=>x<=mod(m)).length-1,blk=m=>!WH.includes(mod(m)),kx=m=>blk(m)?(wi(m)+1)*KW:(wi(m)+.5)*KW;
 function center(m){$('pw').scrollLeft=kx(m)-40}
 function reveal(v){const w=$('pw'),a=kx(Math.min(...v))-24,b=kx(Math.max(...v))+24;if(a<w.scrollLeft||b>w.scrollLeft+w.clientWidth)w.scrollLeft=(a+b-w.clientWidth)/2}
 function piano(dots,tap){const W=21*KW;let o='';const all=[...Array(HIGH-LOW+1).keys()].map(i=>i+LOW);
  for(const m of[...all.filter(m=>!blk(m)),...all.filter(blk)]){const b=blk(m),x=b?kx(m)-15:wi(m)*KW,w=b?30:KW,a=tap?`id="k${m}" data-m="${m}" role="button" tabindex="0" aria-label="${FR[SIMPLE[mod(m)][0]]+sgn(SIMPLE[mod(m)][1])} ${Math.floor(m/12)-1}"`:'';
   o+=`<rect ${a} x="${x}" y="0" width="${w}" height="${b?BH:KH}" rx="4" fill="${b?'#170a14':'#fff8ee'}" stroke="#170a14" stroke-width="${b?1:2}"/>`;if(mod(m)===0)o+=`<text x="${kx(m)}" y="${KH-10}" fill="#8a7681">Do${Math.floor(m/12)-1}</text>`}
- for(const d of dots){const y=blk(d.m)?BH-22:KH-44;o+=`<circle cx="${kx(d.m)}" cy="${y}" r="${blk(d.m)?16:18}" fill="${d.c}" stroke="#170a14" stroke-width="2" pointer-events="none"/><text x="${kx(d.m)}" y="${y}" fill="#170a14">${d.t}</text>`}
+ for(const d of dots){const y=blk(d.m)?BH-22:KH-44;o+=`<circle cx="${kx(d.m)}" cy="${y}" r="${blk(d.m)||KW<44?16:18}" fill="${d.c}" stroke="#170a14" stroke-width="2" pointer-events="none"/><text x="${kx(d.m)}" y="${y}" fill="#170a14">${d.t}</text>`}
  const s=$('pn'),f=document.activeElement?.id;s.setAttribute('viewBox',`0 0 ${W} ${KH}`);s.style.width=W+'px';s.style.height=KH+'px';s.innerHTML=o;if(f&&/^k\d/.test(f))$(f)?.focus()}
 const near=(m,p)=>{if(!p)return'var(--same)';if(p.includes(m))return'var(--same)';const n=p.reduce((a,b)=>Math.abs(b-m)<Math.abs(a-m)?b:a);return m<n?'var(--down)':'var(--up)'};
 /* une voix est comparée à la même voix de l'accord précédent, sinon à la plus proche */
@@ -123,15 +125,15 @@ const later=(f,t)=>tm.push(setTimeout(f,Math.max(0,(t-ac.currentTime)*1000)));
 function stop(){tm.forEach(clearTimeout);tm=[];if(loop)clearInterval(loop.iv);loop=null;src.forEach(s=>{try{s.stop()}catch(e){}});src=[];V=null}
 /* joue une suite ; user = notes posées, par accord */
 function voices(L,user=[],rich){let p=null;return L.map((c,i)=>p=user[i]&&user[i].length?[...user[i]].sort((a,b)=>a-b):voice(c,p,rich,L[i+1]&&minor(L[i+1])))}
-const full=old=>{const I=dg('I');return old?[I,...K.old,K.T]:[I,...K.pre,...K.goal,K.T]};
+const full=old=>{if(K.Co)return K.L;const I=dg('I');return old?[I,...K.old,K.T]:[I,...K.pre,...K.goal,K.T]};
 function playSeq(list,t0){let t=t0;const spb=60/S.bpm;list.forEach(({L,v,tag})=>{L.forEach((c,i)=>{const b=i===L.length-1?3:i===0?2:2;hit(c,v[i],t,b*spb*.95);later(()=>{V={v:v[i],p:v[i-1],c,i,tag};draw();reveal(v[i])},t);t+=b*spb});t+=.35*spb});later(()=>{V=null;draw()},t)}
-const mine=()=>{const L=full();return{L,v:voices(L,[null,...K.pre.map(()=>null),...K.picks]),tag:'new'}};
+const mine=()=>{const L=full();if(K.Co)return{L,v:voices(L,L.map((_,i)=>i===K.pos?K.picks[0]:null)),tag:'new'};return{L,v:voices(L,[null,...K.pre.map(()=>null),...K.picks]),tag:'new'}};
 /* ---------- niveaux 1 et 2 ---------- */
 function need(c){return c.q==='dim7'||c.q==='m7b5'?[0,1,2,3]:[0,1,3]}
 function toggle(m){const p=picks(),i=p.indexOf(m),c=cur();audio();if(i>=0)p.splice(i,1);else{p.push(m);if(!K.fin)note(m,ac.currentTime+.01,.5,1)}
  K.bad=K.bad.filter(x=>x!==m);K.good=K.good.filter(x=>x!==m);
  if(K.fin){K.mod=true;const iv=mod(m-c.r);K.say=`Tu ${i>=0?'enlèves':'ajoutes'} ${nn(c,iv)}, ${deg(c,iv)} de ${c.name}. Écoute l’enchaînement pour juger.`;src.forEach(s=>{try{s.stop()}catch(e){}});hit(c,p,ac.currentTime+.02,1.6)}else K.say='';draw()}
-function check(){const p=picks(),c=cur(),iv=p.map(m=>mod(m-c.r));audio();if(p.length<3){K.say='Pose au moins trois notes.';return draw()}
+function check(){if(K.Co&&K.add!=null)return checkAdd();const p=picks(),c=cur(),iv=p.map(m=>mod(m-c.r));audio();if(p.length<3){K.say='Pose au moins trois notes.';return draw()}
  const off=p.filter((m,i)=>!Q[c.q].includes(iv[i])&&!OKX[c.q].includes(iv[i])),mis=need(c).filter(k=>!iv.includes(Q[c.q][k]));
  const V7=K.p==='T'&&P.V.f(K.T)[0],isV=V7&&Q[7].every(x=>x===7||p.some(m=>mod(m-V7.r)===x));
  if(off.length||mis.length||isV){K.miss=true;K.err++;src.forEach(s=>{try{s.stop()}catch(e){}});spread(p,ac.currentTime+.02,1.6);K.bad=off;K.good=off.length?p.filter(m=>!off.includes(m)):[];
@@ -143,14 +145,47 @@ const drawArp=()=>$('arp').innerHTML=ARP.map(a=>`<button data-v="${a[0]}" aria-p
 $('arp').onclick=e=>{const b=e.target.closest('button');if(!b)return;gap=+b.dataset.v;try{localStorage.setItem('jeux-ecart',gap)}catch(e){}drawArp();hear()};drawArp();
 function hear(){if(S.lvl===3||!K||!K.goal||V)return;const v=picks();if(!v||v.length<2)return;audio();src.forEach(s=>{try{s.stop()}catch(e){}});spread(v,ac.currentTime+.02,2.2)}
 function won(){if(K.W)return step();const c=cur();K.bad=[];K.good=[];K.help=0;hit(c,picks(),ac.currentTime+.02,1.6);K.bases[K.q]=[...picks()];
- if(K.q<K.goal.length-1){K.say=`Oui, ${c.name}.`;K.q++}else{K.fin=true;marks[mkey(K.p,K.t)]=K.miss?0:1;save();K.say=`Oui, ${c.name}. `+why()}draw()}
-function why(){const T=K.T,c=K.goal.at(-1),r=nn(T,0),V7=P.V.f(T)[0];
+ if(K.q<K.goal.length-1){K.say=`Oui, ${c.name}.`;K.q++}else{K.fin=true;marks[mkey(K.p,K.t)]=K.miss?0:1;save();K.say=`Oui, ${c.name}${K.add!=null?(CO[K.p].d?' ':' avec ')+CO[K.p].n:''}. `+why()}draw()}
+function why(){if(K.Co)return CO[K.p].y(K.goal[0],K);const T=K.T,c=K.goal.at(-1),r=nn(T,0),V7=P.V.f(T)[0];
  return K.p==='V'?`Sa tierce ${nn(c,4)} monte d’un demi-ton sur ${r}, et sa septième ${nn(c,10)} descend sur ${nn(T,Q[T.q][1])}.`:K.p==='IIV'?`Les fondamentales ${nn(K.goal[0],0)}, ${nn(c,0)}, ${r} descendent de quinte en quinte vers ${T.name}.`
  :K.p==='T'?`${c.name} et ${V7.name} ont le même triton, ${nn(V7,4)} et ${nn(V7,10)}. Seule la basse change : elle glisse d’un demi-ton sur ${r}.`:K.p==='D'?`C’est ${V7.name} avec une neuvième bémol, sans sa fondamentale. La basse monte d’un demi-ton sur ${r}.`:`Sa septième ${nn(c,10)} descend d’un demi-ton sur ${nn(T,7)}, la quinte de ${T.name}.`}
 const need1=()=>K.p==='B'?(K.q?'B1':'B0'):K.p==='IIV'?(K.q?'V':'II'):K.p;
+/* ---------- couleurs : types d'accords, extensions, altérations ---------- */
+const up=(c,iv,q)=>mk(c.l+[0,1,1,2,2,3,3,4,5,5,6,6][iv],c.r+iv,q);
+const FAM={type:['Types d’accords',['hd','di','mm','s6','m6']],ext:['Extensions',['e9','e11','e13']],alt:['Altérations',['b9','s9','s11','b13']]};
+const at1=c=>[[c,up(c,5,7),up(c,10,'m7')],0],fromV=c=>[[up(c,7,7),c],1],toMin=c=>[[c,up(c,5,'m7')],0],toMaj=c=>[[c,up(c,5,'maj7')],0];
+const CO={
+ hd:{n:'m7♭5',q:'m7b5',x:at1,h:'Un m7 dont la quinte baisse d’un demi-ton.',y:(c,K)=>`C’est le II d’une cadence mineure : il annonce ${K.L[1].name}, puis ${K.L[2].name}.`},
+ di:{n:'°7',q:'dim7',x:c=>[[c,up(c,1,'m7')],0],h:'Un empilement de tierces mineures.',y:(c,K)=>`Rien que des tierces mineures. Ici, il monte d’un demi-ton sur ${K.L[1].name}.`},
+ mm:{n:'m(maj7)',q:'mM7',x:fromV,h:'Une triade mineure avec une septième majeure.',y:c=>`Triade mineure et septième majeure, ${nn(c,11)}. C’est une arrivée possible du II–V–I mineur.`},
+ s6:{n:'6',q:'s6',x:fromV,h:'Une triade majeure avec la sixte, un ton au-dessus de la quinte.',y:c=>`La sixte ${nn(c,9)} prend la place de la septième. C’est une autre arrivée majeure.`},
+ m6:{n:'m6',q:'m6',x:fromV,h:'Une triade mineure avec la sixte majeure, un ton au-dessus de la quinte.',y:c=>`Triade mineure et sixte majeure, ${nn(c,9)}. C’est une arrivée possible du II–V–I mineur.`},
+ e9:{n:'9',a:2,h:'La neuvième est un ton au-dessus de la fondamentale.',y:c=>`${nn(c,2)} est un ton au-dessus de la fondamentale, une octave plus haut.`},
+ e11:{n:'11',a:5,h:'La onzième est une quarte au-dessus de la fondamentale, comptée sur sa gamme majeure.',y:c=>`${nn(c,5)} est la quarte, une octave plus haut.`+(minor(c)?' Sur un accord mineur, elle passe facilement.':` Elle frotte avec la tierce ${nn(c,4)} : sur cet accord, on préfère souvent la ♯11.`)},
+ e13:{n:'13',a:9,h:'La treizième est un ton au-dessus de la quinte.',y:c=>`${nn(c,9)} est un ton au-dessus de la quinte.`},
+ b9:{n:'♭9',a:1,d:1,x:toMin,h:'Trouve la neuvième, puis baisse-la d’un demi-ton.',y:(c,K)=>`${nn(c,1)} descend d’un demi-ton sur ${nn(K.L[1],7)}, la quinte de ${K.L[1].name}.`},
+ s9:{n:'♯9',a:3,d:1,x:toMin,h:'Trouve la neuvième, puis monte-la d’un demi-ton.',y:c=>`${nn(c,3)} sonne comme une tierce mineure, posée sur la tierce majeure ${nn(c,4)}. C’est la couleur blues.`},
+ s11:{n:'♯11',a:6,d:1,x:toMaj,h:'Trouve la onzième, puis monte-la d’un demi-ton.',y:(c,K)=>`${nn(c,6)} descend d’un demi-ton sur ${nn(K.L[1],0)}, la fondamentale de ${K.L[1].name}.`},
+ b13:{n:'♭13',a:8,d:1,x:toMin,h:'Trouve la treizième, puis baisse-la d’un demi-ton.',y:(c,K)=>`${nn(c,8)} est déjà la tierce mineure de ${K.L[1].name} : elle annonce l’arrivée.`}};
+function color(k){const o=CO[k.p],d=dg(k.t),c=o.a==null?mk(d.l,d.r,o.q):o.d?mk(d.l,d.r,7):mk(d.l,d.r,d.q),[L,pos]=o.x?o.x(c):c.q==='maj7'?fromV(c):c.q==='m7'?[[c,up(c,5,7),up(c,10,'maj7')],0]:toMaj(c);
+ const base=o.a==null?[]:Q[c.q].map(i=>50+mod(c.r-50)+i);K={...k,Co:1,T:L.at(-1),L,pos,goal:[c],pre:[],old:null,add:o.a,base,q:0,picks:[[...base]],bases:[],bad:[],good:[],miss:false,help:0,say:'',fin:false,mod:false};draw();if(base.length)$('pw').scrollLeft=kx(base[0])-26;else center(55)}
+function checkAdd(){const p=picks(),c=cur(),iv=p.map(m=>mod(m-c.r)),off=p.filter((m,i)=>iv[i]!==K.add&&!Q[c.q].includes(iv[i])),ex=off.length?mod(off[0]-c.r):-1;audio();
+ if(!iv.includes(K.add)||off.length){K.bad=off;K.good=[];if(p.length>K.base.length||off.length){K.miss=true}K.say=off.length?`${nn(c,ex)}, c’est ${DEG[ex]}.`:'Ajoute la note demandée au-dessus de l’accord.';src.forEach(s=>{try{s.stop()}catch(e){}});spread(p,ac.currentTime+.02,1.6);return draw()}
+ if(need(c).some(k=>!iv.includes(Q[c.q][k]))){K.say='Garde l’accord de départ, et ajoute seulement la note.';return draw()}won()}
+function drawCo(){seg('col',Object.entries(FAM).map(([k,v])=>[k,v[0]]),S.col);if(K.end){$('ask').textContent='Série finie';$('seq').innerHTML='';$('msg').textContent='Cette famille est acquise dans cette tonalité. Change de famille ou de tonalité.';piano([]);$('act').innerHTML=btn([['again','Refaire la série',1]]);return}
+ const c=cur(),o=CO[K.p],nm=K.add==null?c.name:`${c.name}${o.d?'':', '}${o.d?' '+o.n:o.n}`;$('ask').textContent=K.add==null?`Construis ${c.name}`:`Ajoute la ${o.n} à ${c.name}`;
+ $('seq').innerHTML=K.L.map((x,i)=>`<div class="${(V?V.i:K.pos)===i?'on':''}">${i===K.pos?(V&&V.tag==='old'?c.name:nm):x.name}<small>${i===K.pos?'à toi':i<K.pos?'avant':'ensuite'}</small></div>`).join('');
+ $('msg').textContent=V?(V.tag==='old'?'Avant : l’accord simple.':'Écoute ta couleur dans la cadence.'):K.say+(K.fin?'':(K.say?' ':'')+(K.help===1?o.h:K.help===2?(K.add==null?`C’est ${Q[c.q].map(i=>nn(c,i)).join(', ')}.`:`C’est ${nn(c,K.add)}.`):K.say?'':K.add==null?'Pose l’accord, fondamentale comprise.':'L’accord est posé. Touche la note à ajouter'+(K.add>4&&K.add!==6?', en faisant glisser le clavier vers l’aigu.':'.')));
+ if(V)piano(vdots(V.v,V.p,V.c));else piano(picks().map(m=>({m,c:K.bad.includes(m)?'var(--down)':K.base.includes(m)?'var(--same)':'var(--up)',t:K.fin?nn(c,mod(m-c.r)):K.bad.includes(m)?'×':K.good.includes(m)?'✓':''})),1);
+ $('act').innerHTML=V?btn([['stop','Arrêter',1]]):K.fin?btn([['next','Suivant',1],['seq','Dans une cadence'],...(K.add!=null?[['cab','Avant / après']]:[]),...(K.mod?[['rev','Revenir']]:[])]):btn([['check','Vérifier',1],...(picks().length?[['snd','Écouter']]:[]),...(picks().length>K.base.length?[['clr','Effacer']]:[]),...(K.help<1?[['hint','Un indice']]:[]),...(K.help<2?[['idk','Voir la réponse']]:[])])}
+$('col').onclick=e=>{const b=e.target.closest('button');if(b){S.col=b.dataset.v;init()}};
 /* ---------- voyage : II–V–I de tonalité en tonalité ---------- */
 const kn=(c,m)=>FR[c.l]+sgn(dev(c.l,c.r))+(m?' mineur':' majeur');
-function route(){let[l,r]=tonic();const G=[],maj=(l,r)=>{const k=mk(l,r,'maj7','I');return[k,[mk(k.l+1,k.r+2,'m7','II'),mk(k.l+4,k.r+7,7,'V7'),k]]};
+function route(){let[l,r]=tonic();const G=[];
+ if(S.trip==='min'){for(let i=0;i<6;i++){const k=mk(l,r,['m7','m6','mM7'][i%3],'I');G.push({n:kn(k,1),c:[mk(k.l+1,k.r+2,'m7b5','II'),mk(k.l+4,k.r+7,7,'V7'),k]});l=k.l+6;r=k.r+10}return G}
+ if(S.trip==='iiv'){for(let i=0;i<6;i++){const k=mk(l,r,'maj7','I');G.push({n:kn(k),c:[mk(k.l+1,k.r+2,'m7','II'),mk(k.l+4,k.r+7,7,'V7')]});l=k.l+1;r=k.r+2}return G}
+ if(S.trip==='vi'){for(let i=0;i<6;i++){const k=mk(l,r,'maj7','I');G.push({n:kn(k),c:[mk(k.l+4,k.r+7,7,'V7'),k]});l=k.l+3;r=k.r+5}return G}
+ const maj=(l,r)=>{const k=mk(l,r,'maj7','I');return[k,[mk(k.l+1,k.r+2,'m7','II'),mk(k.l+4,k.r+7,7,'V7'),k]]};
  if(S.trip==='maj'){for(let i=0;i<6;i++){const[k,c]=maj(l,r);G.push({n:kn(k),c});l=k.l+6;r=k.r+10}}
  else for(let i=0;i<3;i++){const[k,c]=maj(l,r);G.push({n:kn(k),c,same:i>0});if(i<2){const m=mk(k.l+5,k.r+9,'m7','I');G.push({n:kn(m,1),c:[mk(m.l+1,m.r+2,'m7b5','II'),mk(m.l+4,m.r+7,7,'V7'),m]})}l=k.l+4;r=k.r+7}
  return G}
@@ -159,19 +194,19 @@ function trip(){const G=route(),goal=[],at=[];G.forEach((g,i)=>g.c.forEach((c,j)
 const nl=a=>a.length>1?a.slice(0,-1).join(', ')+' et '+a.at(-1):a[0];
 function step(){const c=cur(),i=K.q;K.bases[i]=[...picks()].sort((a,b)=>a-b);hit(c,K.bases[i],ac.currentTime+.02,1.5);K.bad=[];K.good=[];K.help=0;
  if(i===K.goal.length-1){K.fin=true;const k='4|'+S.key+'|'+S.trip;marks[k]=Math.min(marks[k]??99,K.err);save();return draw()}
- const n=K.goal[i+1],[g,j]=K.at[i+1],G=K.G[g];let v=K.bases[i],oct='';if(v[0]<=49&&v.at(-1)<=71){v=v.map(x=>x+12);oct=' Je te remonte d’une octave.'}K.picks[i+1]=[...v];K.q++;
+ const n=K.goal[i+1],[g,j]=K.at[i+1],G=K.G[g];let v=K.bases[i],oct='';if(v[0]<=49&&v.at(-1)<=71){v=v.map(x=>x+12);oct=' Je te remonte d’une octave.'}if(v.at(-1)>=77&&v[0]>=60){v=v.map(x=>x-12);oct=' Je te redescends d’une octave.'}K.picks[i+1]=[...v];K.q++;
  const keep=Q[n.q].filter(x=>v.some(m=>mod(m-n.r-x)===0)).map(x=>nn(n,x));
- K.say=`Oui, ${c.name}.`+(g!==K.at[i][0]?(G.same?` C’est aussi le II de ${G.n}.`:S.trip==='maj'?` Il devient ${n.name}, le II de ${G.n} : même fondamentale, tierce et septième baissent.`:` Direction ${G.n}, son relatif.`):'')+oct;K.keep=keep;draw()}
-function drawTrip(){$('board').innerHTML='';seg('mode',[['rel','Majeur et relatif mineur'],['maj','Un ton plus bas']],S.trip);
+ K.say=`Oui, ${c.name}.`+(g!==K.at[i][0]?(G.same?` C’est aussi le II de ${G.n}.`:S.trip==='maj'?` Il devient ${n.name}, le II de ${G.n} : même fondamentale, tierce et septième baissent.`:S.trip==='min'?` On garde la même fondamentale pour le II de ${G.n}.`:S.trip==='iiv'?` Pas d’arrivée : on repart en ${G.n}.`:S.trip==='vi'?` Il devient ${n.name}, le V7 de ${G.n} : seule la septième baisse.`:` Direction ${G.n}, son relatif.`):'')+oct;K.keep=keep;draw()}
+function drawTrip(){$('board').innerHTML='';seg('mode',[['rel','Majeur et relatif mineur'],['maj','II–V–I majeurs'],['min','II–V–I mineurs'],['iiv','II–V sans arrivée'],['vi','V–I seuls']],S.trip);
  const all=V&&V.all,i=all?V.i:K.q,[g,j]=K.at[Math.min(i,K.goal.length-1)],G=K.G[g];
- $('ask').textContent=K.fin&&!V?'Voyage terminé':`II–V–I en ${G.n}`;
+ $('ask').textContent=K.fin&&!V?'Voyage terminé':`${{iiv:'II–V',vi:'V–I'}[S.trip]||'II–V–I'} en ${G.n}`;
  $('seq').innerHTML=G.c.map((c,x)=>{const known=K.fin||x<j||(G.same&&x===0);return`<div class="${x===j&&(!K.fin||V)?'on':''}">${known?c.name:'?'}<small>${c.fn}</small></div>`}).join('');
- const c=cur(),b=marks['4|'+S.key+'|'+S.trip],[,jj]=K.at[K.q];
+ const c=cur(),b=marks['4|'+S.key+'|'+S.trip],jj={II:0,V7:1,I:2}[c.fn],ty=S.trip==='min'&&jj===2?`, cette fois en ${SUF[c.q]}`:'';
  $('msg').textContent=V?`${V.c.name}, en ${G.n}.`:K.fin?`${K.G.length} tonalités, ${K.err?K.err+' erreur'+(K.err>1?'s':''):'aucune erreur'}. Ton record : ${b}. Écoute tout le trajet.`
-  :K.say+(/^Oui/.test(K.say)||!K.say?(K.say?' ':'')+(K.help===2?`C’est ${c.name} : ${Q[c.q].map(x=>nn(c,x)).join(', ')}.`:K.help===1?(jj===0?'Le II est un ton au-dessus de la tonique'+(c.q==='m7b5'?', en m7♭5 car on va vers un mineur.':', en m7.'):jj===1?'Monte d’une quarte depuis le II, en septième de dominante.':'Descends d’une quinte depuis le V.')+(K.keep&&K.keep.length?` ${nl(K.keep)} ${K.keep.length>1?'restent':'reste'}.`:''):K.q?`Déplace ce qui change pour faire le ${['II','V7','I'][jj]}.`:'Construis le II, fondamentale en bas de préférence.'):'');
+  :K.say+(/^Oui/.test(K.say)||!K.say?(K.say?' ':'')+(K.help===2?`C’est ${c.name} : ${Q[c.q].map(x=>nn(c,x)).join(', ')}.`:K.help===1?(jj===0?'Le II est un ton au-dessus de la tonique'+(c.q==='m7b5'?', en m7♭5 car on va vers un mineur.':', en m7.'):jj===1?S.trip==='vi'?'Le V7 est une quinte au-dessus de la tonique.':'Monte d’une quarte depuis le II, en septième de dominante.':`Descends d’une quinte depuis le V${ty}.`)+(K.keep&&K.keep.length?` ${nl(K.keep)} ${K.keep.length>1?'restent':'reste'}.`:''):K.q?`Déplace ce qui change pour faire le ${c.fn}${ty}.`:`Construis le ${c.fn}, fondamentale en bas de préférence.`):'');
  const prev=K.q?K.picks[K.q-1]&&K.bases[K.q-1].map(mod):[];
  if(V)piano(vdots(V.v,V.p,V.c));else piano(K.fin?[]:picks().map(m=>({m,c:K.bad.includes(m)?'var(--down)':prev.includes(mod(m))?'var(--same)':'var(--up)',t:K.bad.includes(m)?'×':K.good.includes(m)?'✓':''})),!K.fin);
- $('act').innerHTML=V?btn([['stop','Arrêter',1]]):K.fin?btn([['all','Écouter le trajet',1],['redo','Refaire'],...(S.trip==='maj'?[['six','Les six autres tonalités']]:[])]):btn([['check','Vérifier',1],['snd','Écouter'],['clr','Effacer'],...(K.help<1?[['hint','Un indice']]:[]),...(K.help<2?[['idk','Voir l’accord']]:[])])}
+ $('act').innerHTML=V?btn([['stop','Arrêter',1]]):K.fin?btn([['all','Écouter le trajet',1],['redo','Refaire'],...(S.trip!=='rel'?[['six','Les six autres tonalités']]:[])]):btn([['check','Vérifier',1],['snd','Écouter'],['clr','Effacer'],...(K.help<1?[['hint','Un indice']]:[]),...(K.help<2?[['idk','Voir l’accord']]:[])])}
 $('mode').onclick=e=>{const b=e.target.closest('button');if(b){S.trip=b.dataset.v;init()}};
 /* ---------- niveau 3 ---------- */
 const gaps=()=>S.gaps[S.base]||(S.gaps[S.base]=['','','','']);
@@ -180,15 +215,15 @@ function startLoop(){stop();audio();let t=ac.currentTime+.15,n=0,prev=null;const
  const go=()=>{while(loop&&t<ac.currentTime+.5){const L=grid(),k=n%L.length,e=L[k],v=voice(e.c,prev,1,e.tgt&&minor(e.tgt)),p=prev,d=e.b*spb();if(S.back)hit(e.c,v,t,d*.95);else{note(bass(e.c),t,.7,d*.95);for(let q=0;q<e.b;q++)tick(t+q*spb())}
    later(()=>{if(loop){loop.count=0;V={v,p,c:e.c,k,nx:L[(k+1)%L.length].c};draw();reveal(v)}},t);prev=v;t+=d;n++}};loop.iv=setInterval(go,90);go();draw()}
 /* ---------- dessin ---------- */
-const WHY={1:'But : faire désirer un accord en le préparant, par son V7 seul puis par son II–V.',2:'But : remplacer la préparation attendue par une autre, et entendre ce que ça change.',4:'But : enchaîner les II–V–I d’une tonalité à l’autre, en bougeant le moins de notes possible.',3:'But : poser tes détours dans une grille, puis la jouer sur ton piano.'};
+const WHY={1:'But : faire désirer un accord en le préparant, par son V7 seul puis par son II–V.',2:'But : remplacer la préparation attendue par une autre, et entendre ce que ça change.',4:'But : enchaîner les II–V–I d’une tonalité à l’autre, en bougeant le moins de notes possible.',5:'But : reconnaître et poser les notes qui colorent un accord, puis les entendre se résoudre.',3:'But : poser tes détours dans une grille, puis la jouer sur ton piano.'};
 const btn=B=>B.map(b=>`<button data-a="${b[0]}"${b[2]?' class="main"':''}>${b[1]}</button>`).join('');
 const seg=(id,m,v)=>$(id).innerHTML=m.map(x=>`<button data-v="${x[0]}" aria-pressed="${String(x[0])===String(v)}">${x[1]}</button>`).join('');
-function draw(){const L3=S.lvl===3;$('lvl').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.l===S.lvl));$('why').textContent=WHY[S.lvl];$('l3').hidden=!L3;$('board').hidden=$('ask').hidden=L3;$('key').hidden=!V;$('bpmv').textContent=S.bpm;$('bpm').value=S.bpm;
- $('trip').hidden=S.lvl!==4;if(L3)return drawGrid();if(S.lvl===4)return drawTrip();
+function draw(){const L3=S.lvl===3;KW=S.lvl===5?36:44;$('lvl').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.l===S.lvl));$('why').textContent=WHY[S.lvl];$('l3').hidden=!L3;$('board').hidden=$('ask').hidden=L3;$('key').hidden=!V;$('bpmv').textContent=S.bpm;$('bpm').value=S.bpm;
+ const NM=p=>S.lvl===5?CO[p].n:P[p].n;$('trip').hidden=S.lvl!==4;$('fam').hidden=S.lvl!==5;if(L3)return drawGrid();if(S.lvl===4)return drawTrip();
  const R=ROWS();$('board').style.gridTemplateColumns='minmax(0,1.7fr) repeat(6,minmax(0,1fr))';
- $('board').innerHTML='<span class="h">Vers</span>'+TG.map(t=>`<span>${dg(t).name.replace(/maj7|7/g,'')}</span>`).join('')+R.map(p=>`<span class="h">${P[p].n}</span>`+TG.map(t=>{if(P[p].maj&&minor(dg(t)))return'<span>–</span>';const m=marks[mkey(p,t)];return`<button data-p="${p}" data-t="${t}" class="${m===1?'ok':m===0?'ko':''}${K.p===p&&K.t===t?' now':''}" aria-label="${P[p].n} vers ${dg(t).name}, ${m===1?'acquis':m===0?'à revoir':'à faire'}">${m===1?'✓':m===0?'revoir':'·'}</button>`}).join('')).join('');
- if(K.end){$('ask').textContent='Série finie';$('seq').innerHTML='';$('msg').textContent=S.lvl===1?'Tu sais préparer chaque accord de cette tonalité. Passe à « Voyager », ou change de tonalité.':'Tu as tous les remplacements de cette tonalité. Passe à « Ma grille » pour les poser.';piano([]);$('act').innerHTML=btn([['up',S.lvl===1?'Voyager':'Ma grille',1],['again','Refaire la série']]);return}
- const T=K.T,c=cur(),ex=K.p==='V'?`Prépare ${T.name} par son V7`:K.p==='IIV'?`Prépare ${T.name} par son II–V`:K.p==='T'?`Remplace ${K.old[1].name} par sa substitution tritonique`:K.p==='D'?`Remplace ${K.old[0].name} par un diminué`:`Arrive sur ${T.name} par la backdoor`;$('ask').textContent=ex;
+ $('board').innerHTML=`<span class="h">${S.lvl===5?'Sur':'Vers'}</span>`+TG.map(t=>`<span>${dg(t).name.replace(S.lvl===5&&S.col!=='ext'?/m?a?j?7/g:/maj7|7/g,'')}</span>`).join('')+R.map(p=>`<span class="h">${NM(p)}</span>`+TG.map(t=>{if(no(p,t))return'<span>–</span>';const m=marks[mkey(p,t)];return`<button data-p="${p}" data-t="${t}" class="${m===1?'ok':m===0?'ko':''}${K.p===p&&K.t===t?' now':''}" aria-label="${NM(p)}, ${S.lvl===5?'sur':'vers'} ${dg(t).name}, ${m===1?'acquis':m===0?'à revoir':'à faire'}">${m===1?'✓':m===0?'revoir':'·'}</button>`}).join('')).join('');
+ if(K.end&&S.lvl===5)return drawCo();if(K.end){$('ask').textContent='Série finie';$('seq').innerHTML='';$('msg').textContent=S.lvl===1?'Tu sais préparer chaque accord de cette tonalité. Passe à « Voyager », ou change de tonalité.':'Tu as tous les remplacements de cette tonalité. Passe à « Ma grille » pour les poser.';piano([]);$('act').innerHTML=btn([['up',S.lvl===1?'Voyager':'Ma grille',1],['again','Refaire la série']]);return}
+ if(S.lvl===5)return drawCo();const T=K.T,c=cur(),ex=K.p==='V'?`Prépare ${T.name} par son V7`:K.p==='IIV'?`Prépare ${T.name} par son II–V`:K.p==='T'?`Remplace ${K.old[1].name} par sa substitution tritonique`:K.p==='D'?`Remplace ${K.old[0].name} par un diminué`:`Arrive sur ${T.name} par la backdoor`;$('ask').textContent=ex;
  const old=V&&V.tag==='old',L=full(old),off=1+(old?0:K.pre.length);$('seq').innerHTML=L.map((x,i)=>{const g=old?-1:i-off,isG=g>=0&&g<K.goal.length,know=!isG||K.fin||g<K.q,on=V?V.i===i:isG&&g===K.q;return`<div class="${on?'on':''}">${know?x.name:'?'}<small>${i===0?'départ':i===L.length-1?'arrivée':isG?({V:'V7',II:'II',T:'triton',D:'diminué',B0:'IVm7',B1:'♭VII7'})[K.p==='B'?'B'+g:K.p==='IIV'?(g?'V':'II'):K.p]:x.fn.split('/')[0]}</small></div>`}).join('');
  const lab={V:'son V7',II:'son II',T:'le remplaçant',D:'l’accord diminué',B0:'le IV mineur',B1:'le ♭VII7'}[need1()];
  $('msg').textContent=V?(old?'Avant : la préparation habituelle.':K.old?'Après : ta version.':'Écoute les voix rejoindre l’arrivée.'):K.say+(K.fin?'':(K.say?' ':'')+(K.help===1?RULE[need1()]:K.help===2?`C’est ${c.name} : ${Q[c.q].map(i=>nn(c,i)).join(', ')}. Pose-le.`:K.say&&!/^Oui/.test(K.say)?'':`Construis ${lab}, fondamentale comprise, dans la position que tu veux.`));
@@ -203,9 +238,9 @@ function drawGrid(){const L=grid(),g=gaps(),B=BASES[S.base][1];let h='';B.forEac
  seg('base',Object.entries(BASES).map(([k,v])=>[k,v[0]]),S.base);seg('show',[[1,'Noms et notes'],[0,'Fonctions seules']],S.names);seg('back',[[1,'Accords et basse'],[0,'Basse seule, je joue']],S.back)}
 /* ---------- gestes ---------- */
 $('act').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.d!=null){gaps()[sel]=b.dataset.d;save();if(!loop&&b.dataset.d){audio();const B=BASES[S.base][1],T=dg(B[(sel+1)%4]),LL=[dg(B[sel]),...P[b.dataset.d].f(T),T],v=voices(LL,[],1);src.forEach(s=>{try{s.stop()}catch(e){}});let t=ac.currentTime+.05;LL.forEach((c,i)=>{hit(c,v[i],t,60/S.bpm*1.4);t+=60/S.bpm*1.5})}return draw()}
- const A=b.dataset.a;({check,next:()=>deal(),stop:()=>{stop();draw()},snd:()=>{audio();src.forEach(s=>{try{s.stop()}catch(e){}});spread(picks(),ac.currentTime+.02,2.2)},clr:()=>{K.picks[K.q]=[];K.bad=[];K.good=[];K.say='';draw()},hint:()=>{K.help=1;K.miss=true;K.say='';draw()},idk:()=>{K.help=2;K.miss=true;K.err++;K.say='';draw()},
+ const A=b.dataset.a;({check,next:()=>deal(),stop:()=>{stop();draw()},snd:()=>{audio();src.forEach(s=>{try{s.stop()}catch(e){}});spread(picks(),ac.currentTime+.02,2.2)},clr:()=>{K.picks[K.q]=K.Co?[...K.base]:[];K.bad=[];K.good=[];K.say='';draw()},hint:()=>{K.help=1;K.miss=true;K.say='';draw()},idk:()=>{K.help=2;K.miss=true;K.err++;K.say='';draw()},
   seq:()=>{stop();audio();playSeq([mine()],ac.currentTime+.1)},ab:()=>{stop();audio();const L=full(1);playSeq([{L,v:voices(L),tag:'old'},mine()],ac.currentTime+.1)},rev:()=>{K.picks=K.bases.map(x=>[...x]);K.mod=false;K.say='Tu es revenu à tes accords de départ.';draw()},sw:()=>{K.q=K.q?0:1;K.say=`Tu modifies ${cur().name}.`;draw()},
-  up:()=>{S.lvl=S.lvl===1?4:3;init()},redo:()=>init(),six:()=>{S.key=KEYS[(KEYS.indexOf(S.key)+1)%12];init()},all:()=>{stop();audio();let t=ac.currentTime+.1;const spb=60/S.bpm;K.goal.forEach((c,i)=>{const b=c.fn==='I'?3:1.5,v=K.bases[i];hit(c,v,t,b*spb*.95);later(()=>{V={v,p:K.bases[i-1],c,i,all:1};draw();reveal(v)},t);t+=b*spb});later(()=>{V=null;draw()},t)},again:()=>{cards().forEach(x=>delete marks[mkey(x.p,x.t)]);save();K=null;deal()},loop:()=>{if(loop){stop();draw()}else{sel=-1;startLoop()}},wipe:()=>{S.gaps[S.base]=['','','',''];save();draw()}})[A]()};
+  up:()=>{S.lvl=S.lvl===1?4:3;init()},cab:()=>{stop();audio();const m=mine(),v=[...m.v];v[K.pos]=K.base;playSeq([{L:K.L,v,tag:'old'},m],ac.currentTime+.1)},redo:()=>init(),six:()=>{S.key=KEYS[(KEYS.indexOf(S.key)+(S.trip==='vi'?6:1))%12];init()},all:()=>{stop();audio();let t=ac.currentTime+.1;const spb=60/S.bpm;K.goal.forEach((c,i)=>{const b=c.fn==='I'?3:1.5,v=K.bases[i];hit(c,v,t,b*spb*.95);later(()=>{V={v,p:K.bases[i-1],c,i,all:1};draw();reveal(v)},t);t+=b*spb});later(()=>{V=null;draw()},t)},again:()=>{cards().forEach(x=>delete marks[mkey(x.p,x.t)]);save();K=null;deal()},loop:()=>{if(loop){stop();draw()}else{sel=-1;startLoop()}},wipe:()=>{S.gaps[S.base]=['','','',''];save();draw()}})[A]()};
 $('pn').addEventListener('click',e=>{const r=e.target.closest('[role=button]');if(r)toggle(+r.dataset.m)});
 $('pn').addEventListener('keydown',e=>{const r=e.target.closest('[role=button]');if(!r)return;if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle(+r.dataset.m)}else if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();$('k'+(+r.dataset.m+(e.key==='ArrowRight'?1:-1)))?.focus()}});
 $('board').onclick=e=>{const b=e.target.closest('button');if(b){deal(b.dataset.p,b.dataset.t);$('ask').scrollIntoView({block:'nearest'})}};
@@ -215,7 +250,7 @@ $('base').onclick=e=>{const b=e.target.closest('button');if(b){stop();sel=-1;S.b
 for(const[id,k]of[['show','names'],['back','back']])$(id).onclick=e=>{const b=e.target.closest('button');if(b){S[k]=+b.dataset.v;save();draw()}};
 $('bpm').oninput=e=>{S.bpm=+e.target.value;$('bpmv').textContent=S.bpm;save()};
 $('ton').innerHTML=KEYS.map(k=>`<option value="${k}">${FR[LET.indexOf(k[0])]}${k[1]?'♭':''} majeur</option>`).join('');$('ton').onchange=e=>{S.key=e.target.value;init()};
-function init(){stop();sel=-1;save();$('ton').value=S.key;K=null;if(S.lvl===4)trip();else if(S.lvl<3)deal();else{draw();center(55)}}
+function init(){stop();sel=-1;save();$('ton').value=S.key;K=null;if(S.lvl===4)trip();else if(S.lvl!==3)deal();else{draw();center(55)}}
 window.__d={get s(){return{S,K,P,dg,Q,V,voice,cards,grid}},set(o){Object.assign(S,o);init()}};init();
 }
 </script></body></html>
