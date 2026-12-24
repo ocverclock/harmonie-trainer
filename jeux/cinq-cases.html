@@ -203,7 +203,7 @@ function tweak(s,f){const had=K.pick[s]===f;if(had)delete K.pick[s];else K.pick[
  const ps=Object.entries(K.pick).map(([a,b])=>pitch(+a,b)),h7=K.c.iv[3]&&ps.some(x=>ivOf(K.c,x)===K.c.iv[3]);
  K.say=(had?`Tu enlèves ${nm}.`:`Tu ajoutes ${nm}${iv?'':', une couleur en plus de l’accord'}.`)+(K.c.iv[3]&&iv!==K.c.iv[3]?h7?` ${DEG[K.c.iv[3][2]][0].toUpperCase()+DEG[K.c.iv[3][2]].slice(1)} est dans ton accord.`:` Ton accord n’a pas ${DEG[K.c.iv[3][2]]}.`:'');strum();draw()}
 // Écart entre deux notes d'un accord, en secondes ; réglage commun aux jeux
-const ARP=[[0,'Plaqué'],[.07,'Égrené'],[.24,'Arpège']];let gap=.07;try{const g=parseFloat(localStorage.getItem('jeux-ecart'));if(ARP.some(a=>a[0]===g))gap=g}catch(e){}
+const ARP=[[0,'Plaqué'],[.035,'Égrené'],[.09,'Arpège']];let gap=.035;try{const g=parseFloat(localStorage.getItem('jeux-ecart'));if(ARP.some(a=>a[0]===g))gap=g}catch(e){}
 const drawArp=()=>$('arp').innerHTML=ARP.map(a=>`<button data-v="${a[0]}" aria-pressed="${a[0]===gap}">${a[1]}</button>`).join('');
 $('arp').onclick=e=>{const b=e.target.closest('button');if(!b)return;gap=+b.dataset.v;try{localStorage.setItem('jeux-ecart',gap)}catch(e){}drawArp();hear()};drawArp();
 function hear(){if(S.lvl===3||!K||!K.c)return;if(S.lvl===2||Object.keys(K.pick).length>1){playing.forEach(s=>{try{s.stop()}catch(e){}});strum()}}
