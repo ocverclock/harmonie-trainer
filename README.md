@@ -5,6 +5,8 @@ Application de formation musicale tactile pour iPhone, iPad et navigateurs moder
 ## Jouer
 https://ocverclock.github.io/harmonie-trainer/
 
+Jeux de guitare et d’harmonie : https://ocverclock.github.io/harmonie-trainer/jeux/
+
 ## Version publiée — parcours complet 0.10
 - 21 leçons originales et 89 exercices actifs dans l’onglet « Parcours » : positions de tétrades, accords de sixte, notes-guides, enchaînements majeurs/mineurs, sus4 et sus4(♭9), neuvièmes, treizièmes, transpositions, II–V–I secondaires, substitutions tritoniques, voicings sans fondamentale et collections à sept sons.
 - Deux évaluations adaptées aux consignes : « position exacte » (touches/octaves exigées) et « libre » (classes de hauteurs sans imposer le renversement). Erreurs et corrections matérialisées en rouge sur le clavier.
