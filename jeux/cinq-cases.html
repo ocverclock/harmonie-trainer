@@ -86,7 +86,8 @@ input[type=range]{width:100%;height:44px;accent-color:var(--ink)}
 .band .sel{min-height:46px;border:0;border-radius:10px;background:var(--bg);padding:8px 10px;font-size:16px}
 </style>
 <section class="band"><div class="w">
-<div class="l3"><h2>Aide sur le manche</h2><div class="row" id="aid"></div>
+<h2>Notes de l'accord</h2><div class="row" id="arp"></div>
+<div class="l3 opt"><h2>Aide sur le manche</h2><div class="row" id="aid"></div>
 <div class="opt"><h2>Où tu poses la main</h2></div>
 <p>Cinq zones, une par forme CAGED de l'accord de tonique. Bats le par dans les cinq et tu traverses la grille partout.</p>
 <div id="zones"></div>
@@ -194,13 +195,18 @@ function deal(ci,f){const all=chords().flatMap((c,i)=>ORD.map(f=>({i,f,c})));let
 const rate=v=>{marks[mk(K.c,K.f)]=v;saveM()};
 const under=iv=>iv[0]===10?' Repère : deux cases sous la fondamentale.':iv[0]===11?' Repère : une case sous la fondamentale.':'';
 const asArr=o=>[0,1,2,3,4,5].map(s=>o[s]??null);
-function strum(P,at=0){audio();let i=0;P=P||(S.lvl===1?asArr(K.pick):grip(K.c,K.f,K.b));P.forEach((f,s)=>{if(f!=null)pluck(pitch(s,f),ac.currentTime+.02+at+.045*i++,.5,2)})}
+function strum(P,at=0){audio();let i=0;P=P||(S.lvl===1?asArr(K.pick):grip(K.c,K.f,K.b));P.forEach((f,s)=>{if(f!=null)pluck(pitch(s,f),ac.currentTime+.02+at+(gap||.012)*i++,.5,2.2)})}
 // Après validation : on modifie l'accord et on le réécoute
 const EXT=['la fondamentale','la neuvième bémol','la neuvième','la neuvième augmentée','la tierce majeure','la onzième','la onzième augmentée','la quinte','la treizième bémol','la treizième','la septième mineure','la septième majeure'],EXL=['1','♭9','9','♯9','3','11','♯11','5','♭13','13','♭7','7'];
 const lab=(c,m)=>{const iv=ivOf(c,m);return iv?iv[2]:EXL[mod(m-c.root)]};
 function tweak(s,f){const had=K.pick[s]===f;if(had)delete K.pick[s];else K.pick[s]=f;K.mod=JSON.stringify(K.pick)!==JSON.stringify(K.base);const m=pitch(s,f),iv=ivOf(K.c,m),nm=iv?DEG[iv[2]]:EXT[mod(m-K.c.root)];
  const ps=Object.entries(K.pick).map(([a,b])=>pitch(+a,b)),h7=K.c.iv[3]&&ps.some(x=>ivOf(K.c,x)===K.c.iv[3]);
  K.say=(had?`Tu enlèves ${nm}.`:`Tu ajoutes ${nm}${iv?'':', une couleur en plus de l’accord'}.`)+(K.c.iv[3]&&iv!==K.c.iv[3]?h7?` ${DEG[K.c.iv[3][2]][0].toUpperCase()+DEG[K.c.iv[3][2]].slice(1)} est dans ton accord.`:` Ton accord n’a pas ${DEG[K.c.iv[3][2]]}.`:'');strum();draw()}
+// Écart entre deux notes d'un accord, en secondes ; réglage commun aux jeux
+const ARP=[[0,'Plaqué'],[.07,'Égrené'],[.24,'Arpège']];let gap=.07;try{const g=parseFloat(localStorage.getItem('jeux-ecart'));if(ARP.some(a=>a[0]===g))gap=g}catch(e){}
+const drawArp=()=>$('arp').innerHTML=ARP.map(a=>`<button data-v="${a[0]}" aria-pressed="${a[0]===gap}">${a[1]}</button>`).join('');
+$('arp').onclick=e=>{const b=e.target.closest('button');if(!b)return;gap=+b.dataset.v;try{localStorage.setItem('jeux-ecart',gap)}catch(e){}drawArp();hear()};drawArp();
+function hear(){if(S.lvl===3||!K||!K.c)return;if(S.lvl===2||Object.keys(K.pick).length>1){playing.forEach(s=>{try{s.stop()}catch(e){}});strum()}}
 const win=b=>[b<=2?0:b-1,Math.max(4,b+3)];
 // Niveau 1 : accepte la forme complète ou partielle, septième facultative, cordes à vide si elles sont dans l'accord
 function check(){const P=Object.entries(K.pick).map(([s,f])=>({s:+s,f})),nm=`${K.c.name}, forme ${K.f}`;audio();strum();
@@ -244,7 +250,7 @@ function tapCard(s,f){const m=pitch(s,f),iv=ivOf(K.c,m),goal=goals(K.c)[K.q];aud
  if(iv===goal){K.last=null;K.hits.push({s,f});K.say=`Oui : ${spell(K.c,iv)}, ${DEG[iv[2]]}.`+under(iv);K.q++;if(K.q>1)rate(K.miss?0:1)}
  else{K.last={s,f};K.miss=true;K.say=iv?`Ça, c’est ${DEG[iv[2]]}.`:`Cette note n’est pas dans ${K.c.name}.`}draw()}
 $('cact').onclick=e=>{const b=e.target.closest('button');if(!b)return;const A=b.dataset.a;
- if(A==='check')check();else if(A==='clr'){K.pick={};K.bad=[];K.good=[];K.say='';draw()}else if(A==='hint'){K.show=1;K.miss=true;K.say='';draw()}else if(A==='show'){K.show=2;K.up=0;K.bad=[];K.say='';if(!Object.keys(K.pick).length)grip(K.c,K.f,K.b).forEach((f,s)=>{if(f!=null)K.pick[s]=f});K.base={...K.pick};strum(grip(K.c,K.f,K.b));draw()}else if(A==='yes'||A==='no'){rate(A==='yes'?1:0);deal()}else if(A==='snd')strum();else if(A==='cmp'){strum(asArr(K.base));strum(null,1.7)}else if(A==='back'){K.pick={...K.base};K.mod=false;K.say='Tu es revenu à ton accord de départ.';strum();draw()}else if(A==='next')deal();
+ if(A==='check')check();else if(A==='clr'){K.pick={};K.bad=[];K.good=[];K.say='';draw()}else if(A==='hint'){K.show=1;K.miss=true;K.say='';draw()}else if(A==='show'){K.show=2;K.up=0;K.bad=[];K.say='';if(!Object.keys(K.pick).length)grip(K.c,K.f,K.b).forEach((f,s)=>{if(f!=null)K.pick[s]=f});K.base={...K.pick};strum(grip(K.c,K.f,K.b));draw()}else if(A==='yes'||A==='no'){rate(A==='yes'?1:0);deal()}else if(A==='snd')strum();else if(A==='cmp'){strum(asArr(K.base));strum(null,1.5+gap*5)}else if(A==='back'){K.pick={...K.base};K.mod=false;K.say='Tu es revenu à ton accord de départ.';strum();draw()}else if(A==='next')deal();
  else if(A==='idk'){const g=goals(K.c)[K.q];K.say=`${spell(K.c,g)}, ${DEG[g[2]]} : regarde les ${g[2]} sur le manche.`+under(g);K.show=1;rate(0);draw()}
  else if(A==='again'){for(const c of chords())for(const f of ORD)delete marks[mk(c,f)];saveM();K=null;deal()}else if(A==='up'){S.lvl++;setup()}};
 $('board').onclick=e=>{const b=e.target.closest('button');if(b){deal(+b.dataset.c,b.dataset.f);$('ask').scrollIntoView({block:'nearest'})}};
@@ -297,7 +303,7 @@ function pluck(m,t,v,len){if(!buf[m]){const sr=ac.sampleRate,N=Math.round(sr/(44
  const s=ac.createBufferSource(),g=ac.createGain();s.buffer=buf[m];s.connect(g).connect(out);g.gain.setValueAtTime(v,t);g.gain.setValueAtTime(v,t+len*.85);g.gain.linearRampToValueAtTime(0,t+len);s.start(t);s.stop(t+len+.02);playing.push(s);s.onended=()=>playing=playing.filter(x=>x!==s)}
 function tick(t,hi){const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=hi?1500:1000;g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.05);o.connect(g).connect(out);o.start(t);o.stop(t+.06);playing.push(o)}
 function comp(c,t,beats,spb){const b=28+mod(c.bass-28);pluck(b,t,.6,spb*Math.min(beats,2)*.95);if(beats>2)pluck(b+(c.iv[2][0]===7?7:c.iv[2][0]),t+2*spb,.45,spb*1.9);
- const v=c.iv.map(x=>52+mod(c.root+x[0]-52));for(let k=1;k<beats;k+=2)v.forEach((m,i)=>pluck(m,t+k*spb+i*.012,.2,spb*.8))}
+ const v=c.iv.map(x=>52+mod(c.root+x[0]-52));for(let k=1;k<beats;k+=2){const g=Math.min(gap||.012,spb*.12);v.sort((a,b)=>a-b).forEach((m,i)=>pluck(m,t+k*spb+i*g,.2,spb*.8))}}
 let timers=[];const later=(f,t)=>timers.push(setTimeout(f,Math.max(0,(t-ac.currentTime)*1000)));
 function stop(){timers.forEach(clearTimeout);timers=[];if(jam)clearInterval(jam.iv);playing.forEach(s=>{try{s.stop()}catch(e){}});playing=[];jam=null;view=-1}
 function listen(){stop();audio();const L=shown?G.sol.line:line,spb=60/S.bpm;let t=ac.currentTime+.12,prev=-1;
