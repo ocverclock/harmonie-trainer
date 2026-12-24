@@ -193,7 +193,14 @@ function deal(ci,f){const all=chords().flatMap((c,i)=>ORD.map(f=>({i,f,c})));let
  K={c:k.c,f:k.f,b:mod(k.c.root-FROOT[k.f]),q:0,miss:false,show:0,hits:[],say:'',pick:{},bad:[],up:0};draw();$('neckw').scrollLeft=0}
 const rate=v=>{marks[mk(K.c,K.f)]=v;saveM()};
 const under=iv=>iv[0]===10?' Repère : deux cases sous la fondamentale.':iv[0]===11?' Repère : une case sous la fondamentale.':'';
-function strum(){audio();let i=0;const P=S.lvl===1&&K.show<2?[0,1,2,3,4,5].map(s=>K.pick[s]??null):grip(K.c,K.f,K.b);P.forEach((f,s)=>{if(f!=null)pluck(pitch(s,f),ac.currentTime+.02+.045*i++,.5,2)})}
+const asArr=o=>[0,1,2,3,4,5].map(s=>o[s]??null);
+function strum(P,at=0){audio();let i=0;P=P||(S.lvl===1?asArr(K.pick):grip(K.c,K.f,K.b));P.forEach((f,s)=>{if(f!=null)pluck(pitch(s,f),ac.currentTime+.02+at+.045*i++,.5,2)})}
+// Après validation : on modifie l'accord et on le réécoute
+const EXT=['la fondamentale','la neuvième bémol','la neuvième','la neuvième augmentée','la tierce majeure','la onzième','la onzième augmentée','la quinte','la treizième bémol','la treizième','la septième mineure','la septième majeure'],EXL=['1','♭9','9','♯9','3','11','♯11','5','♭13','13','♭7','7'];
+const lab=(c,m)=>{const iv=ivOf(c,m);return iv?iv[2]:EXL[mod(m-c.root)]};
+function tweak(s,f){const had=K.pick[s]===f;if(had)delete K.pick[s];else K.pick[s]=f;K.mod=JSON.stringify(K.pick)!==JSON.stringify(K.base);const m=pitch(s,f),iv=ivOf(K.c,m),nm=iv?DEG[iv[2]]:EXT[mod(m-K.c.root)];
+ const ps=Object.entries(K.pick).map(([a,b])=>pitch(+a,b)),h7=K.c.iv[3]&&ps.some(x=>ivOf(K.c,x)===K.c.iv[3]);
+ K.say=(had?`Tu enlèves ${nm}.`:`Tu ajoutes ${nm}${iv?'':', une couleur en plus de l’accord'}.`)+(K.c.iv[3]&&iv!==K.c.iv[3]?h7?` ${DEG[K.c.iv[3][2]][0].toUpperCase()+DEG[K.c.iv[3][2]].slice(1)} est dans ton accord.`:` Ton accord n’a pas ${DEG[K.c.iv[3][2]]}.`:'');strum();draw()}
 const win=b=>[b<=2?0:b-1,Math.max(4,b+3)];
 // Niveau 1 : accepte la forme complète ou partielle, septième facultative, cordes à vide si elles sont dans l'accord
 function check(){const P=Object.entries(K.pick).map(([s,f])=>({s:+s,f})),nm=`${K.c.name}, forme ${K.f}`;audio();strum();
@@ -206,7 +213,7 @@ function check(){const P=Object.entries(K.pick).map(([s,f])=>({s:+s,f})),nm=`${K
  else if(best.out.length||best.core<3){K.bad=best.out;t=`Ces notes sont bien dans ${K.c.name}, mais ce n’est pas la forme ${K.f}.`}
  else if(!has(0))t='Il manque la fondamentale.';else if(!has(1))t=`Il manque ${DEG[K.c.iv[1][2]]}.`;
  if(t){if(P.length>=3)K.miss=true;K.say=t;K.good=K.bad.length?P.filter(p=>!K.bad.includes(p)).map(p=>p.s):[]}
- else{K.b=best.b;K.show=3;K.up=0;const seven=K.c.iv[3]&&!has(3);K.say=`Oui, c’est ${nm}.`+(seven?` Il te reste ${DEG[K.c.iv[3][2]]} à ajouter, en pointillé.`:'')+(K.miss?' Je la garde à revoir, car il t’a fallu de l’aide ou un deuxième essai.':'');rate(K.miss?0:1)}
+ else{K.b=best.b;K.show=3;K.base={...K.pick};K.up=0;const seven=K.c.iv[3]&&!has(3);K.say=`Oui, c’est ${nm}.`+(seven?` Il te reste ${DEG[K.c.iv[3][2]]} à ajouter, en pointillé : touche-la pour entendre la différence.`:'')+(K.miss?' Je la garde à revoir, car il t’a fallu de l’aide ou un deuxième essai.':'');rate(K.miss?0:1)}
  draw()}
 function drawCard(){
  const all=chords(),two=S.lvl===2;
@@ -223,21 +230,21 @@ function drawCard(){
   for(const p of K.hits)o+=`<circle cx="${X(p.f)}" cy="${Y(p.s)}" r="16" fill="var(--up)" stroke="#24110f" stroke-width="2"/><text x="${X(p.f)}" y="${Y(p.s)}" fill="#1a0c0a">${ivOf(c,pitch(p.s,p.f))[2]}</text>`}
  if(two&&!fin){if(K.last)o+=ring(X(K.last.f),Y(K.last.s),ivOf(c,pitch(K.last.s,K.last.f)));o+=cells(N,(s,fr)=>fr>=l&&fr<=h)}
  if(!two){for(const k in K.pick){const s=+k,fr=K.pick[k],iv=ivOf(c,pitch(s,fr));if(K.bad.some(q=>q.s===s))o+=ring(X(fr),Y(s),iv);
-   else o+=`<circle cx="${X(fr)}" cy="${Y(s)}" r="${K.show>1?16:14}" fill="var(--up)" stroke="#24110f" stroke-width="2"/>`+(K.show>1?`<text x="${X(fr)}" y="${Y(s)}" fill="#1a0c0a">${iv?iv[2]:'×'}</text>`:(K.good||[]).includes(s)?`<text x="${X(fr)}" y="${Y(s)}" fill="#1a0c0a">✓</text>`:'')}
-  if(K.show<2)o+=cells(N,()=>true)}
+   else o+=`<circle cx="${X(fr)}" cy="${Y(s)}" r="${K.show>1?16:14}" fill="var(--up)" stroke="#24110f" stroke-width="2"/>`+(K.show>1?`<text x="${X(fr)}" y="${Y(s)}" fill="#1a0c0a">${lab(c,pitch(s,fr))}</text>`:(K.good||[]).includes(s)?`<text x="${X(fr)}" y="${Y(s)}" fill="#1a0c0a">✓</text>`:'')}
+  o+=cells(N,()=>true)}
  put(o);if(!two&&K.show&&!K.up){K.up=1;$('neckw').scrollLeft=(l-.6)*N.cw}
  let B;
- if(!two){const np=Object.keys(K.pick).length;$('msg').textContent=K.show===3?K.say:K.show===2?`Voici la forme${np?', tes notes sont en bleu':''}.${c.iv[3]?' En pointillé, '+DEG[c.iv[3][2]]+', facultative.':''} Tu l’avais ?`:K.say||(K.show?'Voici les fondamentales de cette forme. Construis le reste autour.':'Pose tes doigts sur le manche, une note par corde. Fais-le glisser pour aller plus haut.');
-  B=K.show===3?[['next','Accord suivant',1],['snd','Réécouter']]:K.show===2?[['yes','Je l’avais',1],['no','À revoir'],['snd','Réécouter']]:[['check','Vérifier',1],...(np?[['snd','Écouter'],['clr','Effacer']]:[]),...(K.show?[]:[['hint','Un indice']]),['show','Voir la réponse']]}
+ if(!two){const np=Object.keys(K.pick).length;$('msg').textContent=K.show===3||K.show===2&&K.say?K.say:K.show===2?`Voici la forme${np?', tes notes sont en bleu':''}.${c.iv[3]?' En pointillé, '+DEG[c.iv[3][2]]+', facultative.':''} Tu l’avais ?`:K.say||(K.show?'Voici les fondamentales de cette forme. Construis le reste autour.':'Pose tes doigts sur le manche, une note par corde. Fais-le glisser pour aller plus haut.');
+  const E=[['snd','Écouter'],...(K.mod?[['cmp','Avant / après'],['back','Revenir']]:[])];B=K.show===3?[['next','Accord suivant',1],...E]:K.show===2?[['yes','Je l’avais',1],['no','À revoir'],...E]:[['check','Vérifier',1],...(np?[['snd','Écouter'],['clr','Effacer']]:[]),...(K.show?[]:[['hint','Un indice']]),['show','Voir la réponse']]}
  else{$('msg').textContent=K.say+(fin?'':(K.say?' ':'')+`Touche ${DEG[goal[2]]}${K.q?' maintenant':''}.`);
   B=fin?[['next','Accord suivant',1],['snd','Écouter l’accord']]:[['idk','Je ne sais pas'],['snd','Écouter l’accord']]}
  $('cact').innerHTML=B.map(x=>`<button data-a="${x[0]}"${x[2]?' class="main"':''}>${x[1]}</button>`).join('')}
-function place(s,f){if(K.pick[s]===f)delete K.pick[s];else{K.pick[s]=f;audio();pluck(pitch(s,f),ac.currentTime+.01,.7,1.4)}K.bad=K.bad.filter(p=>p.s!==s);K.good=(K.good||[]).filter(x=>x!==s);K.say='';draw()}
+function place(s,f){if(K.show>1)return tweak(s,f);if(K.pick[s]===f)delete K.pick[s];else{K.pick[s]=f;audio();pluck(pitch(s,f),ac.currentTime+.01,.7,1.4)}K.bad=K.bad.filter(p=>p.s!==s);K.good=(K.good||[]).filter(x=>x!==s);K.say='';draw()}
 function tapCard(s,f){const m=pitch(s,f),iv=ivOf(K.c,m),goal=goals(K.c)[K.q];audio();pluck(m,ac.currentTime+.01,.7,1.4);
  if(iv===goal){K.last=null;K.hits.push({s,f});K.say=`Oui : ${spell(K.c,iv)}, ${DEG[iv[2]]}.`+under(iv);K.q++;if(K.q>1)rate(K.miss?0:1)}
  else{K.last={s,f};K.miss=true;K.say=iv?`Ça, c’est ${DEG[iv[2]]}.`:`Cette note n’est pas dans ${K.c.name}.`}draw()}
 $('cact').onclick=e=>{const b=e.target.closest('button');if(!b)return;const A=b.dataset.a;
- if(A==='check')check();else if(A==='clr'){K.pick={};K.bad=[];K.good=[];K.say='';draw()}else if(A==='hint'){K.show=1;K.miss=true;K.say='';draw()}else if(A==='show'){K.show=2;K.up=0;K.bad=[];strum();draw()}else if(A==='yes'||A==='no'){rate(A==='yes'?1:0);deal()}else if(A==='snd')strum();else if(A==='next')deal();
+ if(A==='check')check();else if(A==='clr'){K.pick={};K.bad=[];K.good=[];K.say='';draw()}else if(A==='hint'){K.show=1;K.miss=true;K.say='';draw()}else if(A==='show'){K.show=2;K.up=0;K.bad=[];K.say='';if(!Object.keys(K.pick).length)grip(K.c,K.f,K.b).forEach((f,s)=>{if(f!=null)K.pick[s]=f});K.base={...K.pick};strum(grip(K.c,K.f,K.b));draw()}else if(A==='yes'||A==='no'){rate(A==='yes'?1:0);deal()}else if(A==='snd')strum();else if(A==='cmp'){strum(asArr(K.base));strum(null,1.7)}else if(A==='back'){K.pick={...K.base};K.mod=false;K.say='Tu es revenu à ton accord de départ.';strum();draw()}else if(A==='next')deal();
  else if(A==='idk'){const g=goals(K.c)[K.q];K.say=`${spell(K.c,g)}, ${DEG[g[2]]} : regarde les ${g[2]} sur le manche.`+under(g);K.show=1;rate(0);draw()}
  else if(A==='again'){for(const c of chords())for(const f of ORD)delete marks[mk(c,f)];saveM();K=null;deal()}else if(A==='up'){S.lvl++;setup()}};
 $('board').onclick=e=>{const b=e.target.closest('button');if(b){deal(+b.dataset.c,b.dataset.f);$('ask').scrollIntoView({block:'nearest'})}};
