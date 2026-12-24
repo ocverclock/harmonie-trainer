@@ -2,9 +2,11 @@
 
 Application de formation musicale tactile pour iPhone, iPad et navigateurs modernes.
 
-## Jeux de guitare
+## Jeux
 
 **[▶ Jouer à Cinq cases](https://ocverclock.github.io/harmonie-trainer/jeux/cinq-cases.html)** : le CAGED appliqué à une grille d’accords, en trois niveaux (forme, tierce et septième, enchaînement).
+
+**[▶ Jouer à Détours](https://ocverclock.github.io/harmonie-trainer/jeux/detours.html)** : les II–V–I secondaires et les accords de substitution au piano, en trois niveaux (préparer, remplacer, ma grille).
 
 [Tous les jeux](https://ocverclock.github.io/harmonie-trainer/jeux/)
 
