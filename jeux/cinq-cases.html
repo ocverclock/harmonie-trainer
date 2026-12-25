@@ -37,7 +37,7 @@ header select{max-width:52%;min-height:44px;font-size:16px;border:0;border-radiu
 </style>
 <div class="w">
 <header><h1>Cinq cases</h1><select id="grid" aria-label="Grille d'accords"></select></header>
-<nav id="lvl" aria-label="Niveau"><button data-l="1">1. Forme</button><button data-l="2">2. Tierce, 7e</button><button data-l="3">3. Enchaîner</button></nav>
+<nav id="lvl" aria-label="Niveau"><button data-l="2">1. Tierce, 7e</button><button data-l="1">2. Forme</button><button data-l="3">3. Enchaîner</button></nav>
 <p id="why"></p>
 <div id="ask" hidden></div>
 <div id="chart"></div>
@@ -103,8 +103,8 @@ input[type=range]{width:100%;height:44px;accent-color:var(--ink)}
 </div></section>
 <section class="how"><div class="w">
 <h2>Quand changer de forme ?</h2>
-<p>À chaque changement d'accord. Ta main, elle, reste dans les mêmes cases : tu cherches quelle forme du nouvel accord se trouve déjà sous tes doigts. Pour ça, il faut connaître chaque accord dans plusieurs formes. C'est le niveau 1.</p>
-<p>La tierce et la septième font entendre le changement. Souvent, la septième d'un accord descend d'un demi-ton ou d'un ton vers la tierce du suivant. Il faut donc les repérer dans chaque forme, niveau 2, avant de les relier, niveau 3.</p>
+<p>À chaque changement d'accord. Ta main, elle, reste dans les mêmes cases : tu cherches quelle forme du nouvel accord se trouve déjà sous tes doigts.</p>
+<p>Le jeu t'y amène en trois étapes. D'abord, tu repères la tierce et la septième dans une forme affichée. Ensuite, tu retrouves la forme de mémoire. Enfin, tu relies les accords entre eux.</p>
 </div></section>
 <script src="cours.js"></script>
 <script>
@@ -149,7 +149,7 @@ function parse(txt){
  return{bars,ev,st};
 }
 /* ---------- état ---------- */
-let S={lvl:1,g:'251',zone:0,target:37,aid:2,bpm:72,mine:'',tonic:'C'},best={},line=[],shots=[],G,Z,jam=null,shown=false,note='',playing=[],view=-1;
+let S={lvl:2,g:'251',zone:0,target:37,aid:2,bpm:72,mine:'',tonic:'C'},best={},line=[],shots=[],G,Z,jam=null,shown=false,note='',playing=[],view=-1;
 try{Object.assign(S,JSON.parse(localStorage.getItem('cinqcases')||'{}'));best=JSON.parse(localStorage.getItem('cinqcases-best')||'{}')}catch(e){}
 const save=()=>{try{localStorage.setItem('cinqcases',JSON.stringify(S));localStorage.setItem('cinqcases-best',JSON.stringify(best))}catch(e){}};
 const cur=()=>S.g==='mine'?['mine','Ma grille',S.mine,S.tonic]:PRE.find(p=>p[0]===S.g)||PRE[0];
@@ -228,8 +228,8 @@ function check(){const P=Object.entries(K.pick).map(([s,f])=>({s:+s,f})),nm=`${K
 function drawCard(){
  const all=chords(),two=S.lvl===2;
  $('board').innerHTML='<span class="rowh">Forme</span>'+ORD.map(f=>`<span>${f}</span>`).join('')+all.map((c,i)=>`<span class="rowh">${c.name}</span>`+ORD.map(f=>{const m=marks[mk(c,f)],now=K.c&&K.c.name===c.name&&K.f===f;return`<button data-c="${i}" data-f="${f}" class="${m===1?'ok':m===0?'ko':''}${now?' now':''}" aria-label="${c.name} forme ${f}, ${m===1?'acquis':m===0?'à revoir':'à faire'}">${m===1?'✓':m===0?'revoir':'·'}</button>`}).join('')).join('');
- if(K.end){$('ask').textContent='Série finie';$('msg').textContent=two?`Tu as trouvé la tierce et l’autre note dans les ${K.end} formes. Passe au niveau 3 pour les relier.`:`Tu as les ${K.end} formes de cette grille. Passe au niveau 2.`;put(neck(3,7,false).o);
-  $('cact').innerHTML=`<button class="main" data-a="up">Niveau ${S.lvl+1}</button><button data-a="again">Refaire la série</button>`;return}
+ if(K.end){$('ask').textContent='Série finie';$('msg').textContent=two?`Tu as trouvé la tierce et l’autre note dans les ${K.end} formes. Passe à « Forme » : cette fois, tu les poses de mémoire.`:`Tu as les ${K.end} formes de cette grille. Passe à « Enchaîner » pour les relier.`;put(neck(3,7,false).o);
+  $('cact').innerHTML=`<button class="main" data-a="up">${two?'Forme':'Enchaîner'}</button><button data-a="again">Refaire la série</button>`;return}
  const {c,f,b}=K,[l,h]=win(b),g=grip(c,f,b),see=two||K.show,N=neck(l,h,true,!two,!!see),{X,Y,a,n}=N;let o=N.o;
  $('ask').textContent=`${c.name}, forme ${f}`;
  const goal=goals(c)[K.q],fin=two&&(K.q>1||K.show),full=fin||(!two&&K.show>1);
@@ -256,7 +256,7 @@ function tapCard(s,f){const m=pitch(s,f),iv=ivOf(K.c,m),goal=goals(K.c)[K.q];aud
 $('cact').onclick=e=>{const b=e.target.closest('button');if(!b)return;const A=b.dataset.a;
  if(A==='check')check();else if(A==='clr'){K.pick={};K.bad=[];K.good=[];K.say='';draw()}else if(A==='hint'){K.show=1;K.miss=true;K.say='';draw()}else if(A==='show'){K.show=2;K.up=0;K.bad=[];K.say='';if(!Object.keys(K.pick).length)grip(K.c,K.f,K.b).forEach((f,s)=>{if(f!=null)K.pick[s]=f});K.base={...K.pick};strum(grip(K.c,K.f,K.b));draw()}else if(A==='yes'||A==='no'){rate(A==='yes'?1:0);deal()}else if(A==='snd')strum();else if(A==='cmp'){strum(asArr(K.base));strum(null,1.5+gap*5)}else if(A==='back'){K.pick={...K.base};K.mod=false;K.say='Tu es revenu à ton accord de départ.';strum();draw()}else if(A==='next')deal();
  else if(A==='idk'){const g=goals(K.c)[K.q];K.say=`${spell(K.c,g)}, ${DEG[g[2]]} : regarde les ${g[2]} sur le manche.`+under(g);K.show=1;rate(0);draw()}
- else if(A==='again'){for(const c of chords())for(const f of ORD)delete marks[mk(c,f)];saveM();K=null;deal()}else if(A==='up'){S.lvl++;setup()}};
+ else if(A==='again'){for(const c of chords())for(const f of ORD)delete marks[mk(c,f)];saveM();K=null;deal()}else if(A==='up'){S.lvl=S.lvl===2?1:3;setup()}};
 $('board').onclick=e=>{const b=e.target.closest('button');if(b){deal(+b.dataset.c,b.dataset.f);$('ask').scrollIntoView({block:'nearest'})}};
 $('lvl').onclick=e=>{const b=e.target.closest('button');if(b){stop();S.lvl=+b.dataset.l;setup()}};
 const WHY={1:'But : savoir jouer chaque accord de la grille dans les cinq formes, sans chercher.',2:'But : voir la tierce et la septième dans chaque forme, sur un accord à la fois.',3:'But : passer d’un accord au suivant sans déplacer la main. Seule la forme change.'};
@@ -367,18 +367,18 @@ const _=null,LESSONS=[
   ex:{t:'Le même accord de Ré, dans ses cinq formes, du bas vers le haut du manche.',c:[{n:'D',f:'D',g:[_,_,0,2,3,2],s:'forme D'},{n:'D',f:'C',g:[_,5,4,2,3,2],s:'forme C'},{n:'D',f:'A',g:[_,5,7,7,7,5],s:'forme A'},{n:'D',f:'G',g:[10,9,7,7,7,10],s:'forme G'},{n:'D',f:'E',g:[10,12,12,11,10,10],s:'forme E'}]}},
  {p:['L’ordre est toujours le même en montant : C, A, G, E, D, puis ça recommence. Chaque forme touche la suivante.']},
  {h:'Les notes qui comptent',p:['La <b>fondamentale</b> donne le nom. La <b>tierce</b> dit majeur ou mineur. La <b>septième</b> dit si l’accord est stable ou veut bouger. La quinte remplit.'],table:[['Accord','Tierce','Septième'],['maj7','majeure','majeure'],['m7','mineure','mineure'],['7','majeure','mineure']],tip:'La forme n’est pas l’accord. « Forme G » ne veut pas dire que tu joues un Sol.'}]},
-{id:1,n:'Forme',parts:[
- {h:'Ce qu’on attend de toi',p:['On te donne un accord et une forme. Tu poses les notes sur le manche, une par corde, puis « Vérifier ». Trois notes suffisent, avec la fondamentale et la tierce. La septième est un bonus.']},
- {h:'Où est la fondamentale ?',p:['C’est le point de départ. Chaque forme a sa fondamentale grave à un endroit fixe :'],table:[['Forme','Corde','Doigt'],['C','La','annulaire ou auriculaire'],['A','La','index'],['G','Mi grave','auriculaire'],['E','Mi grave','index'],['D','Ré','index']]},
- {h:'La méthode',ol:['Trouve la fondamentale de l’accord sur la corde de la forme. Pour Dm7 forme C : Ré sur la corde de La, case 5.','Pose la silhouette majeure autour.','Accord mineur ? Baisse chaque tierce d’une case.','Ajoute la septième si tu la vois.'],
-  ex:{t:'De D à Dm en forme A : seule la tierce bouge.',w:[4,8],c:[{n:'D',f:'A',g:[_,5,7,7,7,5],s:'tierce case 7'},{n:'Dm',f:'A',g:[_,5,7,7,6,5],s:'tierce case 6'}]},
-  tip:'Les formes C et G sont rarement plaquées en entier : elles étirent trop la main. Trois ou quatre cordes suffisent, au jeu comme sur la vraie guitare.'}]},
 {id:2,n:'Tierce, 7e',parts:[
  {h:'Ce qu’on attend de toi',p:['Un seul accord, une seule forme, et la fondamentale affichée. Tu touches la tierce, puis la septième. N’importe quelle position dans la partie claire est bonne.']},
  {h:'Pourquoi ces deux-là',p:['La basse joue déjà la fondamentale, et la quinte est la même dans la plupart des accords. La tierce et la septième sont donc les deux notes qui font entendre <b>quel</b> accord passe.']},
  {h:'Les repères depuis une fondamentale',table:[['Note','Sur la même corde'],['tierce mineure','3 cases au-dessus'],['tierce majeure','4 cases au-dessus'],['septième mineure','2 cases au-dessous'],['septième majeure','1 case au-dessous']],
   ex:{t:'G7 dans deux formes. Bleu : la tierce. Orange : la septième.',c:[{n:'G7',f:'E',g:[3,5,3,4,3,3],s:'forme E'},{n:'G7',f:'A',g:[_,10,12,10,12,10],s:'forme A'}]}},
  {h:'La méthode',ol:['Pars d’une fondamentale affichée et applique le repère, sur n’importe quelle corde.','Quand tu l’as trouvée, regarde sa place <b>dans la silhouette</b>, pas son numéro de case.','Refais la même forme sur un autre accord : la place est la même, à une case près selon le type d’accord.'],tip:'Calculer, c’est bien pour vérifier. Le but est de voir la note sans compter : si tu comptes encore, la forme reste à revoir.'}]},
+{id:1,n:'Forme',parts:[
+ {h:'Ce qu’on attend de toi',p:['On te donne un accord et une forme. Tu poses les notes sur le manche, une par corde, puis « Vérifier ». Trois notes suffisent, avec la fondamentale et la tierce. La septième est un bonus.']},
+ {h:'Où est la fondamentale ?',p:['C’est le point de départ. Chaque forme a sa fondamentale grave à un endroit fixe :'],table:[['Forme','Corde','Doigt'],['C','La','annulaire ou auriculaire'],['A','La','index'],['G','Mi grave','auriculaire'],['E','Mi grave','index'],['D','Ré','index']]},
+ {h:'La méthode',ol:['Trouve la fondamentale de l’accord sur la corde de la forme. Pour Dm7 forme C : Ré sur la corde de La, case 5.','Pose la silhouette majeure autour.','Accord mineur ? Baisse chaque tierce d’une case.','Ajoute la septième si tu la vois.'],
+  ex:{t:'De D à Dm en forme A : seule la tierce bouge.',w:[4,8],c:[{n:'D',f:'A',g:[_,5,7,7,7,5],s:'tierce case 7'},{n:'Dm',f:'A',g:[_,5,7,7,6,5],s:'tierce case 6'}]},
+  tip:'Les formes C et G sont rarement plaquées en entier : elles étirent trop la main. Trois ou quatre cordes suffisent, au jeu comme sur la vraie guitare.'}]},
 {id:3,n:'Enchaîner',parts:[
  {h:'Ce qu’on attend de toi',p:['La grille avance, ta main reste. À chaque accord, tu touches sa tierce ou sa septième, la plus proche de ta note précédente.']},
  {h:'Quand changer de forme ?',p:['À chaque changement d’accord. Tu ne fais pas glisser une forme : tu passes à la forme du nouvel accord qui se trouve <b>déjà sous ta main</b>.'],
