@@ -65,6 +65,7 @@ footer{background:var(--deep);padding:22px 0 36px}footer p{max-width:62ch;margin
 <p><b>Diminué</b> : un accord °7 un demi-ton sous l'arrivée.</p>
 <p><b>Backdoor</b> : IVm7 puis ♭VII7 de l'arrivée. Surtout vers un accord majeur.</p>
 <a href="./">Tous les jeux</a></div></footer>
+<script src="cours.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i),mod=n=>((n%12)+12)%12,LET='CDEFGAB',LV=[0,2,4,5,7,9,11],FR=['Do','Ré','Mi','Fa','Sol','La','Si'];
@@ -296,6 +297,64 @@ for(const[id,k]of[['show','names'],['back','back']])$(id).onclick=e=>{const b=e.
 $('bpm').oninput=e=>{S.bpm=+e.target.value;$('bpmv').textContent=S.bpm;save()};
 $('ton').innerHTML='<option value="rnd">Aléatoire</option>'+KEYS.map(k=>`<option value="${k}">${KN(k)}</option>`).join('');$('ton').onchange=e=>{S.rnd=e.target.value==='rnd'?1:0;if(!S.rnd)S.key=e.target.value;init()};
 function init(){stop();sel=-1;save();$('ton').value=S.rnd?'rnd':S.key;K=null;if(S.rnd&&![1,2,5].includes(S.lvl))shuffle();if(S.lvl===6)spot();else if(S.lvl===4)trip();else if(S.lvl!==3)deal();else{draw();center(55)}}
+/* ---------- cours ---------- */
+const SX={maj7:'maj7',m7:'m7','7':7,m7b5:'m7b5','°7':'dim7','m(maj7)':'mM7','6':'s6',m6:'m6'};
+const pc=t=>{const m=/^([A-G])(b|#)?(.+)$/.exec(t),l=LET.indexOf(m[1]);return mk(l,LV[l]+(m[2]?m[2]==='b'?-1:1:0),SX[m[3]])};
+// {n:accord, s:sous-titre, a:[notes ajoutées], r:1 = position fondamentale}
+function exv(E){let p=null;return E.c.map(x=>{const c=pc(x.n);let v=x.r?Q[c.q].map(i=>60+mod(c.r)+i-(mod(c.r)>7?12:0)):voice(c,p);if(x.a)v=[...v,...x.a.map(i=>{let m=v[0]+mod(c.r+i-v[0]);while(m<v.at(-1)-1||v.includes(m))m+=12;return m})];p=v.slice(0,4);return{c,v}})}
+function mini(E,k,W){const A=exv(E),all=A.flatMap(x=>x.v);let lo=Math.min(...all),hi=Math.max(...all);while(blk(lo))lo--;while(blk(hi))hi++;const ks=[];for(let m=lo;m<=hi;m++)ks.push(m);const wh=ks.filter(m=>!blk(m)),w=Math.min(46,W/wh.length),x0=m=>blk(m)?(wh.indexOf(m-1)+1)*w:(wh.indexOf(m)+.5)*w,H=120,{c,v}=A[k],pv=k&&!E.c[k].r?A[k-1].v:null,R=Math.min(15,w/2-1);
+ let o='';for(const m of[...wh,...ks.filter(blk)]){const b=blk(m);o+=`<rect x="${b?x0(m)-w*.33:x0(m)-w/2}" y="0" width="${b?w*.66:w}" height="${b?74:H}" rx="3" fill="${b?'#170a14':'#fff8ee'}" stroke="#170a14" stroke-width="${b?1:1.5}"/>`}
+ v.forEach((m,i)=>{const y=blk(m)?56:98,col=E.c[k].a&&i>3?'var(--up)':pv&&pv[i]!=null?m<pv[i]?'var(--down)':m>pv[i]?'var(--up)':'var(--same)':'var(--same)';o+=`<circle cx="${x0(m)}" cy="${y}" r="${R}" fill="${col}" stroke="#170a14" stroke-width="1.5"/><text x="${x0(m)}" y="${y}" fill="#170a14" text-anchor="middle" dominant-baseline="central" style="font:700 ${Math.min(13,R)}px Figtree,system-ui,sans-serif">${lb(c,mod(m-c.r))}</text>`});
+ return{svg:`<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="${c.name}">${o}</svg>`,cap:v.map(m=>`${nn(c,mod(m-c.r))} (${lb(c,mod(m-c.r))})`).join('  ·  ')}}
+const LESSONS=[
+{id:0,n:'Les bases',parts:[
+ {h:'Les degrés',p:['On numérote les accords d’une tonalité selon leur place dans la gamme. En Do majeur :'],table:[['Degré','Accord'],['I','Cmaj7'],['II','Dm7'],['III','Em7'],['IV','Fmaj7'],['V','G7'],['VI','Am7'],['VII','Bm7♭5']]},
+ {p:['Le numéro dit le <b>rôle</b>, pas le nom. Dm7 est le II en Do, mais il est le VI en Fa. C’est pour ça qu’on demande toujours « dans quelle tonalité ? ».']},
+ {h:'Trois sortes d’accords',p:['La tierce et la septième suffisent à les distinguer.'],table:[['Accord','Tierce','Septième'],['maj7','majeure','majeure'],['m7','mineure','mineure'],['7','majeure','mineure']],
+  ex:{t:'Écoute les trois sur la même fondamentale.',c:[{n:'Cmaj7',r:1,s:'stable'},{n:'Cm7',r:1,s:'doux'},{n:'C7',r:1,s:'il veut bouger'}]}},
+ {h:'La quinte',p:['Presque tout ce jeu repose sur un seul mouvement : la fondamentale qui <b>descend d’une quinte</b>, ou monte d’une quarte, c’est la même note. Sol vers Do. Ré vers Sol. La vers Ré.'],tip:'« 7 » tout seul veut dire septième <b>mineure</b> avec une tierce majeure : c’est l’accord de dominante. La septième majeure s’écrit toujours « maj7 ».'}]},
+{id:1,n:'Préparer',parts:[
+ {h:'Ce qu’on attend de toi',p:['On te donne l’accord d’<b>arrivée</b>. Tu construis celui ou ceux qui le précèdent, pour donner envie de l’entendre.']},
+ {h:'Pourquoi ça marche',p:['Dans G7, les notes Si et Fa sont tendues l’une contre l’autre : c’est le <b>triton</b>. Si veut monter à Do, Fa veut descendre à Mi. On tombe sur Cmaj7.','N’importe quel accord peut avoir sa propre dominante, sauf les accords diminués. Pour aller vers Dm7, on joue A7. C’est une <b>dominante secondaire</b>.','Le II se place devant le V7 et adoucit l’arrivée : c’est le II–V.'],
+  ex:{t:'De Cmaj7 à Dm7, préparé par son II–V.',c:[{n:'Cmaj7',s:'départ'},{n:'Em7b5',s:'II de Dm'},{n:'A7',s:'V7 de Dm'},{n:'Dm7',s:'arrivée'}]}},
+ {h:'La méthode',ol:['Pars de la fondamentale de l’arrivée. Pour Dm7 : Ré.','Monte d’une quinte : La. C’est la fondamentale du V7, donc A7.','Pour le II, monte d’un ton depuis l’arrivée : Mi.','Arrivée majeure ou dominante : II en <b>m7</b>. Arrivée mineure : II en <b>m7♭5</b>. Ici, Em7♭5.'],tip:'Am7 et A7 n’ont pas le même rôle. Am7 appartient à Do. A7 contient un Do♯ étranger à Do majeur, et c’est lui qui pousse vers Ré.'}]},
+{id:4,n:'Voyager',parts:[
+ {h:'Ce qu’on attend de toi',p:['Tu enchaînes des II–V–I de tonalité en tonalité. Les notes de l’accord précédent restent posées : tu enlèves ce qui sort, tu ajoutes ce qui entre.']},
+ {h:'Le relatif mineur',p:['Do majeur et La mineur ont la même armure : ce sont des tonalités <b>relatives</b>. Le relatif mineur est trois demi-tons sous la tonique majeure.','Son II–V–I est Bm7♭5, E7, Am7. Le Sol♯ de E7 n’est pas dans Do majeur : il signale qu’on part vers La mineur.'],
+  ex:{t:'Do majeur, puis La mineur. Gris : la note reste. Orange : elle descend.',c:[{n:'Dm7',s:'II en Do'},{n:'G7',s:'V7'},{n:'Cmaj7',s:'I'},{n:'Bm7b5',s:'II en La m'},{n:'E7',s:'V7'},{n:'Am7',s:'I'}]}},
+ {h:'L’accord pivot',p:['Un même accord peut avoir deux rôles. Am7 est le I de La mineur, et aussi le II de Sol majeur. On arrive avec le premier rôle, on repart avec le second.','Autre passage courant : le I majeur devient mineur. Cmaj7 devient Cm7, le II de Si♭.'],
+  ex:{t:'Am7 sert de porte vers Sol majeur.',c:[{n:'E7',s:'V7 en La m'},{n:'Am7',s:'I, puis II'},{n:'D7',s:'V7 en Sol'},{n:'Gmaj7',s:'I'}]}},
+ {h:'La méthode',ol:['Trouve la fondamentale suivante : une quarte au-dessus.','Regarde quelles notes sont communes et laisse-les.','Déplace les autres vers la note de l’accord la plus proche.'],tip:'Ne cherche pas à rejouer chaque accord en position fondamentale. Dans un II–V–I, deux notes sur quatre peuvent rester en place à chaque changement.'}]},
+{id:6,n:'Repérer',parts:[
+ {h:'Ce qu’on attend de toi',p:['Tu lis une grille et tu découpes les cadences : quels accords vont ensemble, et vers quelle tonalité ils vont.']},
+ {h:'À quoi ça sert',p:['Un morceau de jazz change souvent de tonalité, parfois pour deux mesures. Si tu vois « II–V–I en Fa » au lieu de trois accords isolés, tu sais quelles notes jouer et où ça va.']},
+ {h:'La méthode',ol:['Cherche d’abord les accords <b>7</b> : dans ces grilles, chacun est un V7.','Regarde l’accord d’<b>après</b>. Sa fondamentale est une quarte plus haut ? C’est l’arrivée, le I.','Regarde l’accord d’<b>avant</b>. Un m7 ou un m7♭5 placé une quarte plus bas ? C’est le II.','La tonalité est le nom de l’<b>arrivée</b>, jamais celui du premier accord.'],
+  ex:{t:'Gm7, C7, Fmaj7 : un II–V–I en Fa majeur.',c:[{n:'Gm7',s:'II'},{n:'C7',s:'V7'},{n:'Fmaj7',s:'I : Fa'}]}},
+ {h:'Les quatre cas du jeu',ul:['<b>II–V–I majeur</b> : m7, 7, maj7.','<b>II–V–I mineur</b> : m7♭5, 7, m7.','<b>II–V sans arrivée</b> : le morceau part ailleurs. La tonalité reste celle qu’on attendait.','<b>V–I seul</b> : pas de II devant.'],tip:'Dans un II–V sans arrivée, l’accord suivant ne compte pas. Pour Em7, A7 suivi de Gm7, la réponse est Ré majeur, même si aucun D n’est écrit.'}]},
+{id:5,n:'Couleurs',parts:[
+ {h:'Ce qu’on attend de toi',p:['Dans « Extensions » et « Altérations », l’accord est posé et tu ajoutes une seule note. Dans « Types d’accords », tu construis l’accord entier.']},
+ {h:'Structure et couleur',p:['1, 3, 5 et 7 disent <b>quel</b> accord c’est. 9, 11 et 13 changent sa couleur, pas son rôle.','Ce sont des notes que tu connais déjà, une octave plus haut : la 9 est la 2, la 11 est la 4, la 13 est la 6. On les compte toujours sur la <b>gamme majeure de la fondamentale</b>.'],
+  ex:{t:'Le même G7, de plus en plus coloré.',c:[{n:'G7',r:1,s:'simple'},{n:'G7',r:1,a:[2],s:'9'},{n:'G7',r:1,a:[9],s:'13'}]}},
+ {h:'Les altérations',p:['On monte ou on baisse l’extension d’un demi-ton. On le fait surtout sur les accords de dominante : ils sont déjà tendus, on les tend davantage, et l’arrivée soulage plus.'],
+  ex:{t:'La♭, la ♭9 de G7, descend sur Sol, la quinte de Cm7.',c:[{n:'G7',r:1,s:'simple'},{n:'G7',r:1,a:[1],s:'♭9'},{n:'Cm7',s:'arrivée'}]}},
+ {h:'Les autres types',ul:['<b>m7♭5</b> : le II d’une cadence mineure.','<b>°7</b> : un empilement de tierces mineures, souvent un accord de passage.','<b>6</b> : une arrivée majeure, avec la sixte à la place de la septième.','<b>m6</b> et <b>m(maj7)</b> : deux arrivées mineures possibles.'],tip:'La 6 et la 13 sont la même note. On écrit 6 quand elle remplace la septième, et 13 quand la septième est là.'}]},
+{id:2,n:'Remplacer',parts:[
+ {h:'Ce qu’on attend de toi',p:['Tu connais la préparation normale. Tu la remplaces par une autre qui mène au <b>même endroit</b>, puis tu compares les deux.']},
+ {h:'La substitution tritonique',p:['La tension de G7 vient de Si et Fa. D♭7 contient les deux mêmes notes. Il peut donc prendre sa place, et la basse glisse par demi-tons : Ré, Ré♭, Do.'],
+  ex:{t:'Avec la dominante normale, puis avec son remplaçant.',c:[{n:'Dm7'},{n:'G7',s:'normal'},{n:'Cmaj7'},{n:'Dm7'},{n:'Db7',s:'triton'},{n:'Cmaj7'}]}},
+ {h:'Le diminué',p:['B°7 contient Si, Ré, Fa et La♭. C’est G7♭9 sans son Sol. La basse monte d’un demi-ton vers Do.'],
+  ex:{t:'Un demi-ton sous l’arrivée.',c:[{n:'Cmaj7'},{n:'B°7',s:'diminué'},{n:'Cmaj7',s:'arrivée'}]}},
+ {h:'La backdoor',p:['On arrive par derrière, avec deux accords empruntés à Do mineur : Fm7 et B♭7. Leur La♭ descend sur Sol, la quinte de Cmaj7. C’est une couleur très présente en gospel et en soul.'],
+  ex:{t:'IV mineur, ♭VII7, puis l’arrivée.',c:[{n:'Cmaj7'},{n:'Fm7',s:'IVm'},{n:'Bb7',s:'♭VII7'},{n:'Cmaj7',s:'arrivée'}]}},
+ {h:'La méthode',ol:['Pars toujours de l’arrivée, pas de l’accord que tu remplaces.','Triton : un demi-ton au-dessus, en 7.','Diminué : un demi-ton au-dessous, en °7.','Backdoor : la quarte au-dessus en m7, puis un ton au-dessous en 7.'],tip:'A7 vers Dm7 n’est pas une substitution, c’est une préparation. Il y a substitution quand un accord prend la place d’un autre.'}]},
+{id:3,n:'Ma grille',parts:[
+ {h:'Ce qu’on attend de toi',p:['Rien à trouver ici. Tu choisis où mettre des détours, tu écoutes, puis tu joues la grille sur ton piano.']},
+ {h:'Comment choisir',p:['Un détour vise l’accord <b>suivant</b>. Il prend la deuxième moitié de la mesure : on quitte l’accord en place, on prépare le prochain.'],
+  ex:{t:'La même grille, sans détour puis avec A7 devant Dm7.',c:[{n:'Cmaj7'},{n:'Am7'},{n:'Dm7'},{n:'G7'},{n:'Cmaj7'},{n:'A7',s:'détour'},{n:'Dm7'},{n:'G7'}]}},
+ {h:'La méthode',ol:['Lance la grille sans détour pour l’avoir dans l’oreille.','Ajoute un seul V7, devant le II.','Réécoute. Essaie ensuite un triton ou un diminué au même endroit.','Passe en « Basse seule » et joue les accords toi-même.','Passe en « Fonctions seules » et change de tonalité.'],tip:'Des détours partout, et on n’entend plus la grille. Deux sur quatre accords, c’est déjà beaucoup.'}]}];
+Cours({lessons:LESSONS,level:()=>S.lvl,go:l=>{S.lvl=l;init()},stop:()=>{const was=V||loop;stop();if(was)draw()},name:x=>pc(x.n).name,view:mini,
+ play:(E,on,end)=>{stop();audio();const A=E.all?[exv(E.all)[E.at]]:exv(E);let t=ac.currentTime+.08;A.forEach((x,i)=>{hit(x.c,x.v,t,1.35);later(()=>on(i),t);t+=1.45});later(end,t+.3)}});
+window.__c={LESSONS,exv,pc,Q};
 window.__d={get s(){return{S,K,P,dg,Q,V,voice,cards,grid}},set(o){Object.assign(S,o);init()}};init();
 }
 </script></body></html>

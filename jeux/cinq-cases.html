@@ -106,6 +106,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--ink)}
 <p>À chaque changement d'accord. Ta main, elle, reste dans les mêmes cases : tu cherches quelle forme du nouvel accord se trouve déjà sous tes doigts. Pour ça, il faut connaître chaque accord dans plusieurs formes. C'est le niveau 1.</p>
 <p>La tierce et la septième font entendre le changement. Souvent, la septième d'un accord descend d'un demi-ton ou d'un ton vers la tierce du suivant. Il faut donc les repérer dans chaque forme, niveau 2, avant de les relier, niveau 3.</p>
 </div></section>
+<script src="cours.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i), mod=n=>((n%12)+12)%12;
@@ -352,6 +353,41 @@ const start=d=>{if(d&&d.S){Object.assign(S,d.S)}setup();if(d&&d.K)K=d.K.end?d.K:
  let w=0;const ro=new ResizeObserver(()=>{const x=$('neckw').clientWidth;if(x!==w){w=x;draw()}});ro.observe($('neckw'))};
 const h=window.claude&&window.claude.hot;if(h&&h.snapshot)h.snapshot(()=>({S,line,shots,K,txt:$('mine').value}));
 if(h&&h.ready)h.ready(start);else start(h&&h.data);
+/* ---------- cours ---------- */
+// {n:accord, f:forme, g:cases du mi grave au mi aigu, w:[première, dernière case affichée]}
+function dia(E,k,W){const x=E.c[k],c=chord(x.n),fr=x.g.filter(f=>f!=null),[l,h]=x.w||E.w||[Math.max(0,Math.min(...fr)-1),Math.max(0,Math.min(...fr)-1)+5],n=h-l+1,cw=W/n,rh=34,X=f=>(f-l+.5)*cw,Y=s=>(5-s+.5)*rh;let o='';
+ for(let f=l;f<=h;f++)o+=([3,5,7,9].includes(f%12)?`<circle cx="${X(f)}" cy="${rh*3}" r="5" fill="#a98d7e" opacity=".5"/>`:'')+`<line x1="${(f-l+1)*cw}" x2="${(f-l+1)*cw}" y1="0" y2="${rh*6}" stroke="${f?'#b9a79a':'#fff6ee'}" stroke-width="${f?1.5:6}"/><text x="${X(f)}" y="${rh*6+13}" fill="#fff6ee">${f||'à vide'}</text>`;
+ for(let s=0;s<6;s++)o+=`<line x1="0" x2="${W}" y1="${Y(s)}" y2="${Y(s)}" stroke="#d9cdc2" stroke-width="${2.6-s*.33}" opacity=".8"/>`;
+ const P=x.g.map((f,s)=>f==null?null:{f,s}).filter(Boolean);o+=`<polyline points="${P.map(p=>X(p.f)+','+Y(p.s)).join(' ')}" fill="none" stroke="#fff6ee" stroke-width="11" stroke-linejoin="round" stroke-linecap="round" opacity=".2"/>`;
+ for(const p of P){const iv=ivOf(c,pitch(p.s,p.f)),i=iv[1],col=i===1?'#fff6ee':i===3?'var(--up)':i===7?'var(--down)':'#c9beb6';o+=`<circle cx="${X(p.f)}" cy="${Y(p.s)}" r="13" fill="${col}" stroke="#24110f" stroke-width="2"/><text x="${X(p.f)}" y="${Y(p.s)}" fill="#1a0c0a">${iv[2]}</text>`}
+ return{svg:`<svg viewBox="0 0 ${W} ${rh*6+24}" height="${rh*6+24}" style="background:var(--wood)" role="img" aria-label="${c.name}, forme ${x.f}"><style>#cours svg text{font:700 13px Figtree,system-ui,sans-serif;text-anchor:middle;dominant-baseline:central}</style>${o}</svg>`,cap:`${c.name}, forme ${x.f} : `+[...new Map(P.map(p=>{const iv=ivOf(c,pitch(p.s,p.f));return[iv[2],`${spell(c,iv)} (${iv[2]})`]})).values()].join(', ')}}
+const _=null,LESSONS=[
+{id:0,n:'Les bases',parts:[
+ {h:'Un accord, cinq formes',p:['C, A, G, E et D sont cinq accords ouverts que tu connais. Si tu fais glisser leur <b>silhouette</b> le long du manche, l’index remplaçant le sillet, tu obtiens d’autres accords.','« Dm7 en forme C » veut donc dire : l’accord est un Dm7, joué avec la silhouette d’un accord de Do.'],
+  ex:{t:'Le même accord de Ré, dans ses cinq formes, du bas vers le haut du manche.',c:[{n:'D',f:'D',g:[_,_,0,2,3,2],s:'forme D'},{n:'D',f:'C',g:[_,5,4,2,3,2],s:'forme C'},{n:'D',f:'A',g:[_,5,7,7,7,5],s:'forme A'},{n:'D',f:'G',g:[10,9,7,7,7,10],s:'forme G'},{n:'D',f:'E',g:[10,12,12,11,10,10],s:'forme E'}]}},
+ {p:['L’ordre est toujours le même en montant : C, A, G, E, D, puis ça recommence. Chaque forme touche la suivante.']},
+ {h:'Les notes qui comptent',p:['La <b>fondamentale</b> donne le nom. La <b>tierce</b> dit majeur ou mineur. La <b>septième</b> dit si l’accord est stable ou veut bouger. La quinte remplit.'],table:[['Accord','Tierce','Septième'],['maj7','majeure','majeure'],['m7','mineure','mineure'],['7','majeure','mineure']],tip:'La forme n’est pas l’accord. « Forme G » ne veut pas dire que tu joues un Sol.'}]},
+{id:1,n:'Forme',parts:[
+ {h:'Ce qu’on attend de toi',p:['On te donne un accord et une forme. Tu poses les notes sur le manche, une par corde, puis « Vérifier ». Trois notes suffisent, avec la fondamentale et la tierce. La septième est un bonus.']},
+ {h:'Où est la fondamentale ?',p:['C’est le point de départ. Chaque forme a sa fondamentale grave à un endroit fixe :'],table:[['Forme','Corde','Doigt'],['C','La','annulaire ou auriculaire'],['A','La','index'],['G','Mi grave','auriculaire'],['E','Mi grave','index'],['D','Ré','index']]},
+ {h:'La méthode',ol:['Trouve la fondamentale de l’accord sur la corde de la forme. Pour Dm7 forme C : Ré sur la corde de La, case 5.','Pose la silhouette majeure autour.','Accord mineur ? Baisse chaque tierce d’une case.','Ajoute la septième si tu la vois.'],
+  ex:{t:'De D à Dm en forme A : seule la tierce bouge.',w:[4,8],c:[{n:'D',f:'A',g:[_,5,7,7,7,5],s:'tierce case 7'},{n:'Dm',f:'A',g:[_,5,7,7,6,5],s:'tierce case 6'}]},
+  tip:'Les formes C et G sont rarement plaquées en entier : elles étirent trop la main. Trois ou quatre cordes suffisent, au jeu comme sur la vraie guitare.'}]},
+{id:2,n:'Tierce, 7e',parts:[
+ {h:'Ce qu’on attend de toi',p:['Un seul accord, une seule forme, et la fondamentale affichée. Tu touches la tierce, puis la septième. N’importe quelle position dans la partie claire est bonne.']},
+ {h:'Pourquoi ces deux-là',p:['La basse joue déjà la fondamentale, et la quinte est la même dans la plupart des accords. La tierce et la septième sont donc les deux notes qui font entendre <b>quel</b> accord passe.']},
+ {h:'Les repères depuis une fondamentale',table:[['Note','Sur la même corde'],['tierce mineure','3 cases au-dessus'],['tierce majeure','4 cases au-dessus'],['septième mineure','2 cases au-dessous'],['septième majeure','1 case au-dessous']],
+  ex:{t:'G7 dans deux formes. Bleu : la tierce. Orange : la septième.',c:[{n:'G7',f:'E',g:[3,5,3,4,3,3],s:'forme E'},{n:'G7',f:'A',g:[_,10,12,10,12,10],s:'forme A'}]}},
+ {h:'La méthode',ol:['Pars d’une fondamentale affichée et applique le repère, sur n’importe quelle corde.','Quand tu l’as trouvée, regarde sa place <b>dans la silhouette</b>, pas son numéro de case.','Refais la même forme sur un autre accord : la place est la même, à une case près selon le type d’accord.'],tip:'Calculer, c’est bien pour vérifier. Le but est de voir la note sans compter : si tu comptes encore, la forme reste à revoir.'}]},
+{id:3,n:'Enchaîner',parts:[
+ {h:'Ce qu’on attend de toi',p:['La grille avance, ta main reste. À chaque accord, tu touches sa tierce ou sa septième, la plus proche de ta note précédente.']},
+ {h:'Quand changer de forme ?',p:['À chaque changement d’accord. Tu ne fais pas glisser une forme : tu passes à la forme du nouvel accord qui se trouve <b>déjà sous ta main</b>.'],
+  ex:{t:'Un II–V–I en Do sans quitter les cases 3 à 5 : trois accords, trois formes.',w:[2,6],c:[{n:'Dm7',f:'C',g:[_,5,3,5,3,_],s:'forme C'},{n:'G7',f:'E',g:[3,5,3,4,3,3],s:'forme E'},{n:'Cmaj7',f:'A',g:[_,3,5,4,5,3],s:'forme A'}]}},
+ {h:'Le chemin court',p:['Le Do de Dm7 est sa septième. Il descend d’une case sur Si, la tierce de G7. Et ce Si reste en place : c’est la septième de Cmaj7.','C’est pour ça que le par est si bas quand on vise les deux notes. Avec les tierces seules, il faut sauter plus loin.']},
+ {h:'La méthode',ol:['Lis d’abord la grille : quelle forme pour chaque accord dans cette zone ?','Fais la ligne à l’écran, avec l’aide au début.','Lance « Jouer avec ma guitare », lentement, et plaque les accords.','Rejoue ensuite ta ligne de tierces et de septièmes.'],tip:'Le par n’est pas la plus belle ligne, c’est la plus économe. Une fois que tu la connais, tu as le droit de t’en écarter.'}]}];
+Cours({lessons:LESSONS,level:()=>S.lvl,go:l=>{S.lvl=l;setup()},stop:()=>{const was=jam||view>=0;stop();if(was)draw()},name:x=>chord(x.n).name,view:dia,
+ play:(E,on,end)=>{stop();audio();const A=E.c;A.forEach((x,i)=>{strum(x.g,i*1.45);later(()=>on(i),ac.currentTime+.02+i*1.45)});later(end,ac.currentTime+A.length*1.45+.4)}});
+window.__c={LESSONS,chord,ivOf,pitch};
 window.__t={get s(){return{S,G,Z,K,okZone,win,isT,grip,ivOf,goals,line,shots,form,spots,total}},set(o){Object.assign(S,o);setup();menu()}};
 }
 </script></body></html>
