@@ -54,7 +54,7 @@ header select{max-width:52%;min-height:44px;font-size:16px;border:0;border-radiu
 .act{margin:4px 0 22px}#cards{margin-top:14px}
 #board{display:grid;grid-template-columns:minmax(0,1.5fr) repeat(5,minmax(0,1fr));gap:4px;margin-top:18px;align-items:center;font-weight:700}
 #board button{padding:0;font-size:14px;color:var(--soft)}#board button.ok{background:var(--ink);color:var(--wood)}#board button.ko{background:var(--wood);color:var(--down)}#board button.now{box-shadow:0 0 0 3px var(--up)}
-#board span{text-align:center}#board .rowh{text-align:left}
+.dico{color:var(--ink);display:inline-block;padding:10px 0}#board span{text-align:center}#board .rowh{text-align:left}
 </style>
 <div id="neckbox"><div class="w" id="neckw"><svg id="neck" role="group" aria-label="Manche de guitare, corde de mi grave en bas"></svg></div></div>
 <div class="w">
@@ -248,7 +248,7 @@ function drawCard(){
   const E=[['snd','Écouter'],...(K.mod?[['cmp','Avant / après'],['back','Revenir']]:[])];B=K.show===3?[['next','Accord suivant',1],...E]:K.show===2?[['yes','Je l’avais',1],['no','À revoir'],...E]:[['check','Vérifier',1],...(np?[['snd','Écouter'],['clr','Effacer']]:[]),...(K.show?[]:[['hint','Un indice']]),['show','Voir la réponse']]}
  else{$('msg').textContent=K.say+(fin?'':(K.say?' ':'')+`Touche ${DEG[goal[2]]}${K.q?' maintenant':''}.`);
   B=fin?[['next','Accord suivant',1],['snd','Écouter l’accord']]:[['idk','Je ne sais pas'],['snd','Écouter l’accord']]}
- $('cact').innerHTML=B.map(x=>`<button data-a="${x[0]}"${x[2]?' class="main"':''}>${x[1]}</button>`).join('')}
+ $('cact').innerHTML=B.map(x=>`<button data-a="${x[0]}"${x[2]?' class="main"':''}>${x[1]}</button>`).join('')+((two?fin:K.show>1)?`<a class="dico" href="./dictionnaire.html#${encodeURIComponent(c.name)}">${c.name} dans le dictionnaire</a>`:'')}
 function place(s,f){if(K.show>1)return tweak(s,f);if(K.pick[s]===f)delete K.pick[s];else{K.pick[s]=f;audio();pluck(pitch(s,f),ac.currentTime+.01,.7,1.4)}K.bad=K.bad.filter(p=>p.s!==s);K.good=(K.good||[]).filter(x=>x!==s);K.say='';draw()}
 function tapCard(s,f){const m=pitch(s,f),iv=ivOf(K.c,m),goal=goals(K.c)[K.q];audio();pluck(m,ac.currentTime+.01,.7,1.4);
  if(iv===goal){K.last=null;K.hits.push({s,f});K.say=`Oui : ${spell(K.c,iv)}, ${DEG[iv[2]]}.`+under(iv);K.q++;if(K.q>1)rate(K.miss?0:1)}

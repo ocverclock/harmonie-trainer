@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Dictionnaire d'accords</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Figtree:wght@400;600;800&display=swap">
+<style>
+/* Cerise = la guitare, bois = le manche. Orange descend, bleu monte, gris reste (charte des partitions II-V-I). */
+:root{color-scheme:dark;--bg:#9c1a2b;--deep:#7c1020;--wood:#24110f;--ink:#fff6ee;--soft:#ffd9d2;--down:#ff9d42;--up:#6cbcff;--same:#c9beb6}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Bowlby One",Impact,sans-serif;font-weight:400;line-height:1.05;margin:0}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border:0;border-radius:10px;background:var(--deep);padding:8px 14px;font-weight:600}
+button.main{background:var(--ink);color:var(--wood);font-weight:800}
+button[aria-pressed=true]{background:var(--ink);color:var(--wood)}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--up);outline-offset:2px}
+.w{max-width:760px;margin:auto;padding:0 16px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<style>
+[hidden]{display:none!important}
+header{padding:16px 0 10px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{font-size:clamp(24px,7.4vw,40px)}header a,.how a{color:var(--ink)}header a{flex:none;padding:10px 0}
+#roots{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+#roots button{padding:6px 0;line-height:1.15;font-weight:800}#roots small{display:block;font-weight:600;font-size:13px}
+#fam{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:12px 0 6px}#fam button{padding:6px 4px;font-size:14px;line-height:1.2}
+#quals{display:flex;gap:6px;overflow-x:auto;margin:0 -16px;padding:3px 16px 6px}#quals button{flex:none;min-width:52px;padding:8px 12px}
+.nm{font:400 clamp(34px,11vw,52px)/1.05 "Bowlby One",Impact,sans-serif;margin:12px 0 2px}
+.sub{color:var(--soft);font-weight:600;margin:0}.txt{max-width:62ch;margin:8px 0}
+.wood{background:var(--wood);margin:10px 0}.wood svg{display:block;width:100%;user-select:none;-webkit-user-select:none}
+svg text{font:700 13px Figtree,system-ui,sans-serif;text-anchor:middle;dominant-baseline:central}
+.scroll{overflow-x:auto;overscroll-behavior-x:contain}
+#open{width:100%;margin:18px 0 26px;min-height:52px}
+#caged{background:var(--deep);padding:20px 0 28px}#caged button{background:var(--bg)}#caged button.main,#caged button[aria-pressed=true]{background:var(--ink)}
+h2{font-size:22px}
+#forms{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin-top:12px}#forms button{padding:7px 2px;font-size:14px;line-height:1.2}#forms b{display:block;font:400 22px "Bowlby One",Impact,sans-serif}
+h3{font:800 18px/1.3 Figtree,system-ui,sans-serif;margin:20px 0 4px}
+.how{padding:24px 0 40px}.how p{max-width:62ch}.opt{margin-top:18px}.opt h2{margin-bottom:8px}
+</style></head><body>
+<div class="w">
+<header><h1>Dictionnaire</h1><a href="./cinq-cases.html">Cinq cases</a></header>
+<div id="roots" role="group" aria-label="Fondamentale"></div>
+<div id="fam" role="group" aria-label="Famille d'accords"></div>
+<div id="quals" role="group" aria-label="Type d'accord"></div>
+<div aria-live="polite"><div class="nm" id="nm"></div><p class="sub" id="notes"></p></div>
+</div>
+<div class="wood"><div class="w" id="top" style="padding:6px 0"></div></div>
+<div class="w">
+<p class="sub" id="where"></p>
+<div class="row" style="margin-top:8px"><button class="main" id="play">Écouter</button><button id="other">Autre position</button><button id="lab"></button></div>
+<p class="txt" id="use"></p>
+<button class="main" id="open" aria-controls="caged"></button>
+</div>
+<section id="caged" hidden><div class="w">
+<h2>Tout le manche</h2>
+<p class="txt" id="all"></p>
+<div id="forms" role="group" aria-label="Forme CAGED"></div>
+</div>
+<div class="wood scroll" id="longbox" tabindex="0" role="region" aria-label="Manche entier, défilant"><div id="long"></div></div>
+<div class="w">
+<h2 id="ft"></h2>
+<p class="txt" id="root"></p></div>
+<div class="wood"><div class="w" id="one" style="padding:6px 0"></div></div>
+<div class="w">
+<p class="txt" id="cap" aria-live="polite"></p>
+<h3>Comment la construire</h3><p class="txt" id="how"></p>
+<h3>Comment t’en servir</h3><p class="txt" id="why"></p>
+<div class="row"><button class="main" id="chain"></button><button id="hear">Écouter la forme</button><button id="go"></button></div>
+</div></section>
+<section class="how"><div class="w">
+<h2>Lire le manche</h2>
+<p>La corde de mi grave est en bas. Blanc : la fondamentale. Bleu : la tierce, ou la note qui la remplace. Orange : la septième ou la sixte. Gris : la quinte et la neuvième. Une croix : corde à ne pas jouer.</p>
+<p>Dans les accords de quatre sons et plus, la quinte manque parfois : c’est la note dont on se passe le mieux. Les doigtés sont des propositions, 1 pour l’index, 4 pour l’auriculaire.</p>
+<div class="opt"><h2>Son de la guitare</h2><div class="row" id="tim"></div></div>
+<div class="opt"><h2>Notes de l’accord</h2><div class="row" id="arp"></div></div>
+<p class="opt"><a href="./">Tous les jeux</a></p>
+</div></section>
+<script type="module">
+import {Q,GROUPS,ORD,OPEN,DEG,RSTR,mod,chord,ivOf,spell,read,positions,easiest,next,moves} from './accords-guitare.js';
+const $=i=>document.getElementById(i),get=(k,d)=>{try{return localStorage.getItem(k)??d}catch(e){return d}},put=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const STR=['mi grave','la','ré','sol','si','mi aigu'],TEXT={
+ E:'Fondamentale sur le mi grave, et la forme s’étale vers l’aigu. C’est la forme du barré classique : pleine, bonne quand tu accompagnes seul.',
+ A:'Fondamentale sur la corde de la, et la forme s’étale vers l’aigu. Plus légère que la forme E, elle laisse le grave à la basse.',
+ C:'Fondamentale sur la corde de la, mais la forme repart vers le sillet. Sers-t’en quand ta main se trouve déjà plus bas que la fondamentale.',
+ G:'Fondamentale sur le mi grave, et la forme repart vers le sillet. Rarement plaquée en entier : elle sert surtout à relier la forme A à la forme E.',
+ D:'Fondamentale sur la corde de ré : tout est dans l’aigu. Bonne pour poser une couleur au-dessus d’un autre musicien.'};
+let c,k='m7',r=2,top=0,sel=null,open=get('dico-caged','0')==='1',lab=get('dico-doigts','0')==='1',nxt=false,timers=[];
+/* ---------- son, repris de Cinq cases ---------- */
+let playing=[];
+let ac,out;const buf={};
+let seen=0,seenT=-1;
+// Sur téléphone, le système peut couper le son (appel, autre page) : on relance un contexte neuf au geste suivant
+function audio(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+ const now=performance.now();if(ac&&(ac.state==='closed'||ac.state==='interrupted'||now-seen>500&&(ac.state!=='running'||ac.currentTime===seenT))){try{const x=ac.close();if(x&&x.catch)x.catch(()=>{})}catch(e){}ac=null;for(const k in buf)delete buf[k]}
+ if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();out=ac.createDynamicsCompressor();out.connect(ac.destination)}
+ if(ac.state!=='running'){const p=ac.resume();if(p&&p.catch)p.catch(()=>{})}seen=now;seenT=ac.currentTime;return ac}
+// Deux timbres doux, par addition d'harmoniques : [chute des harmoniques, point d'attaque, amortissement, amortissement des aigus, bruit d'attaque]
+const TIM={nylon:[.95,.19,1.4,.5,.05],jazz:[1.35,.27,.8,.42,.015]};let tim='nylon';try{const x=localStorage.getItem('cinqcases-timbre');if(TIM[x])tim=x}catch(e){}
+function render(m,sr,nom){const[roll,pos,dk,dh,nz]=TIM[nom],n=sr*2.8|0,d=new Float32Array(n),f=440*2**((m-69)/12);let pk=0,lp=0;
+ for(let h=1;h<=14&&f*h<Math.min(4200,sr/2.3);h++){const a=Math.abs(Math.sin(Math.PI*h*pos))/h**roll*(f*h)/(f*h+260),w=2*Math.PI*f*h/sr,k=Math.exp(-(dk+dh*(h-1)+(m-40)*.02)/sr);const q=2*k*Math.cos(w),k2=k*k;let y1=-a/k*Math.sin(w),y=0;const lim=Math.min(n,Math.ceil(Math.log(a/3e-4)/-Math.log(k)));for(let i=0;i<lim;i++){d[i]+=y;const z=q*y-k2*y1;y1=y;y=z}}
+ for(let i=0;i<sr*.03;i++){lp+=.12*((Math.random()*2-1)-lp);d[i]+=lp*nz*4*Math.exp(-i/(sr*.006))}
+ for(let i=0;i<n;i++){d[i]*=Math.min(1,i/(sr*.003))*(1-i/n);pk=Math.max(pk,Math.abs(d[i]))}for(let i=0;i<n;i++)d[i]*=.75/pk;return d}
+function pluck(m,t,v,len){const id=tim+m;if(!buf[id]){const d=render(m,ac.sampleRate,tim),b=ac.createBuffer(1,d.length,ac.sampleRate);b.getChannelData(0).set(d);buf[id]=b}
+ const s=ac.createBufferSource(),g=ac.createGain();s.buffer=buf[id];s.connect(g).connect(out);g.gain.setValueAtTime(v,t);g.gain.setValueAtTime(v,t+len*.85);g.gain.linearRampToValueAtTime(0,t+len);s.start(t);s.stop(t+len+.02);playing.push(s);s.onended=()=>playing=playing.filter(x=>x!==s)}
+
+let gap=parseFloat(get('jeux-ecart','.035'));if(![0,.035,.09].includes(gap))gap=.035;
+function stop(){timers.forEach(clearTimeout);timers=[];playing.forEach(s=>{try{s.stop()}catch(e){}});playing=[]}
+function strum(g,at=0){let i=0;g.forEach((f,s)=>{if(f!=null)pluck(OPEN[s]+f,ac.currentTime+.03+at+(gap||.012)*i++,.5,2.2)})}
+const hear=g=>{stop();audio();strum(g)};
+/* ---------- manche ---------- */
+const col=iv=>iv[1]===1?'#fff6ee':iv[1]<5?'var(--up)':iv[1]===6||iv[1]===7?'var(--down)':'#c9beb6';
+const dot=(x,y,iv,t,o=1)=>`<g opacity="${o}"><circle cx="${x}" cy="${y}" r="13" fill="${col(iv)}" stroke="#24110f" stroke-width="2"/><text x="${x}" y="${y}" fill="#1a0c0a">${t}</text></g>`;
+function board(a,n,W,rh,L){const cw=(W-L)/n,X=f=>L+(f-a+.5)*cw,Y=s=>(5-s+.5)*rh;let o='';
+ for(let f=a;f<a+n;f++){const m=f%12;if([3,5,7,9].includes(m))o+=`<circle cx="${X(f)}" cy="${rh*3}" r="5" fill="#a98d7e" opacity=".5"/>`;if(f&&!m)o+=[2,4].map(y=>`<circle cx="${X(f)}" cy="${rh*y}" r="5" fill="#a98d7e" opacity=".5"/>`).join('');
+  o+=`<line x1="${X(f)+cw/2}" x2="${X(f)+cw/2}" y1="0" y2="${rh*6}" stroke="${f?'#b9a79a':'#fff6ee'}" stroke-width="${f?1.5:6}"/><text x="${X(f)}" y="${rh*6+13}" fill="#fff6ee">${f||'à vide'}</text>`}
+ for(let s=0;s<6;s++)o+=`<line x1="${L}" x2="${W}" y1="${Y(s)}" y2="${Y(s)}" stroke="#d9cdc2" stroke-width="${2.6-s*.33}" opacity=".8"/>`;return{o,X,Y,cw}}
+const path=(g,N)=>`<polyline points="${g.map((f,s)=>f==null?'':N.X(f)+','+N.Y(s)).join(' ')}" fill="none" stroke="#fff6ee" stroke-width="13" stroke-linejoin="round" stroke-linecap="round" opacity=".22"/>`;
+function diagram(el,ch,p,range){const W=el.clientWidth||360,rh=38,fr=(range||p.g).filter(f=>f!=null),a=Math.max(0,Math.min(...fr)-(Math.min(...fr)>1?1:Math.min(...fr))),n=Math.max(5,Math.max(...fr)-a+1),N=board(a,n,W,rh,26);
+ let o=N.o+path(p.g,N);p.g.forEach((f,s)=>{if(f==null)o+=`<text x="13" y="${N.Y(s)}" fill="#ffd9d2">×</text>`;else{const iv=ivOf(ch,OPEN[s]+f);o+=dot(N.X(f),N.Y(s),iv,lab?(p.fingers[s]||'0'):iv[2])}});
+ el.innerHTML=`<svg viewBox="0 0 ${W} ${rh*6+26}" height="${rh*6+26}" role="img" aria-label="${ch.name}, forme ${p.f} : ${p.g.map((f,s)=>`corde de ${STR[s]} ${f==null?'muette':f?'case '+f:'à vide'}`).join(', ')}">${o}</svg>`}
+function long(p){const cw=48,W=17*cw,rh=32,N=board(0,17,W,rh,0),fr=p.g.filter(f=>f!=null),l=Math.min(...fr),h=Math.max(...fr);
+ let o=`<rect x="${l*cw}" y="0" width="${(h-l+1)*cw}" height="${rh*6}" fill="#4a2620"/>`+N.o+path(p.g,N);
+ for(let s=0;s<6;s++)for(let f=0;f<17;f++){const iv=ivOf(c,OPEN[s]+f);if(iv)o+=dot(N.X(f),N.Y(s),iv,iv[2],p.g[s]===f?1:.42)}
+ $('long').innerHTML=`<svg viewBox="0 0 ${W} ${rh*6+26}" style="width:${W}px;height:${rh*6+26}px;margin:auto" role="img" aria-label="Toutes les notes de ${c.name} jusqu'à la case 16, forme ${p.f} mise en avant">${o}</svg>`;
+ return()=>{$('longbox').scrollLeft=(l+h+1)/2*cw-$('longbox').clientWidth/2}}
+/* ---------- page ---------- */
+const low=g=>Math.min(...g.filter(f=>f!=null)),at=p=>p.root?`case ${p.root}`:'à vide',lower=s=>s[0].toLowerCase()+s.slice(1);
+const btn=(d,on,h)=>`<button data-v="${d}" aria-pressed="${on}">${h}</button>`;
+function draw(jump){
+ c=chord(r,k);const E=easiest(c),P=positions(c);top%=5;const p=E[top];if(!P.some(x=>x.f===sel))sel=p.f;
+ $('roots').innerHTML=Array.from({length:12},(_,i)=>{const x=chord(i,k),n=x.name.slice(0,x.rn.length);return btn(i,i===r,`${n}<small>${spell(x,x.iv[0])}</small>`)}).join('');
+ $('fam').innerHTML=GROUPS.map((g,i)=>btn(i,i===Q[k].g,g)).join('');
+ const old=$('quals').scrollLeft;$('quals').innerHTML=Object.keys(Q).filter(x=>Q[x].g===Q[k].g).map(x=>btn(x,x===k,Q[x].n||'maj')).join('');$('quals').scrollLeft=old;
+ const on=$('quals').querySelector('[aria-pressed=true]');if(on&&(on.offsetLeft+on.offsetWidth>$('quals').scrollLeft+$('quals').clientWidth||on.offsetLeft<$('quals').scrollLeft))$('quals').scrollLeft=on.offsetLeft-16;
+ $('nm').textContent=c.name;$('notes').textContent=c.iv.map(iv=>`${spell(c,iv)} (${iv[2]})`).join('  ');
+ diagram($('top'),c,p);$('where').textContent=`Forme ${p.f}, fondamentale : corde de ${STR[RSTR[p.f]]}, ${at(p)}`;
+ $('lab').textContent=lab?'Voir les degrés':'Voir les doigts';$('use').textContent=Q[k].u;
+ $('open').textContent=open?'Masquer le CAGED':`Voir ${c.name} dans le CAGED`;$('open').setAttribute('aria-expanded',open);$('caged').hidden=!open;
+ history.replaceState(null,'','#'+encodeURIComponent(c.rn+Q[k].n));
+ if(open)caged(P,jump)}
+function caged(P,jump){
+ const i=P.findIndex(x=>x.f===sel),p=P[i],q=next(c,p),nb=P[(i+1)%5];
+ $('all').textContent=`Les mêmes notes de ${c.name} reviennent partout. Le CAGED les découpe en cinq zones qui se suivent toujours dans l’ordre C, A, G, E, D. Touche une forme pour la situer.`;
+ $('forms').innerHTML=P.map(x=>btn(x.f,x.f===sel,`<b>${x.f}</b>${x.root?'case '+x.root:'à vide'}`)).join('');
+ const center=long(p);if(jump)center();
+ $('ft').textContent=`${c.name}, forme ${p.f}`+(nxt?` → ${q.c.name}, forme ${q.p.f}`:'');$('root').textContent=TEXT[p.f]+` Ici, la fondamentale ${spell(c,c.iv[0])} est ${p.root?'case '+p.root:'à vide'}. En montant, la forme suivante est ${nb.f}.`;
+ const both=[...p.g,...q.p.g],w=nxt?q:{c,p};diagram($('one'),w.c,w.p,both);
+ $('cap').innerHTML=nxt?`<b>${q.c.name}, forme ${q.p.f}.</b> ${moves(c,q.c).join('. ')}.`:`<b>${c.name}, forme ${p.f}.</b> ${p.g.filter(f=>f!=null).length} cordes jouées.`;
+ $('how').textContent=(k?`Pars de la forme ${p.f} majeure. `:'')+Q[k].d+(c.iv.some(iv=>iv[2]==='5')&&!p.g.some((f,s)=>f!=null&&ivOf(c,OPEN[s]+f)[2]==='5')?' Ici, la quinte est laissée de côté.':'');
+ $('why').textContent=`Après ${c.name}, essaie ${q.c.name} : ${q.why}. `+(q.p.f===p.f?`Tu gardes la forme ${p.f}, seules une ou deux notes bougent.`:(Math.abs(low(q.p.g)-low(p.g))<2?`Ta main reste presque en place : la forme la plus proche est ${q.p.f}.`:`La main bouge un peu : la forme la plus proche est ${q.p.f}.`));
+ $('chain').textContent=`▶ ${c.name} puis ${q.c.name}`;$('go').textContent=nxt?`Revenir à ${c.name}`:`Voir ${q.c.name}`;
+ $('chain').onclick=()=>{stop();audio();nxt=false;caged(P);strum(p.g);strum(q.p.g,1.6);strum(p.g,3.2);strum(q.p.g,4.8);[1,0,1].forEach((v,j)=>timers.push(setTimeout(()=>{nxt=!!v;caged(P)},1600*(j+1))))};
+ $('hear').onclick=()=>hear(w.p.g);$('go').onclick=()=>{stop();nxt=!nxt;caged(P);hear(nxt?q.p.g:p.g)}}
+const pick=(id,f)=>$(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;const v=b.dataset.v;stop();f(v);[...$(id).children].find(x=>x.dataset.v===v)?.focus({preventScroll:true})};
+const fresh=()=>{top=0;sel=null;nxt=false;draw(true);hear(easiest(c)[0].g)};
+pick('roots',v=>{r=+v;fresh()});pick('fam',v=>{if(+v===Q[k].g)return;k=['','7','9'][v];fresh()});pick('quals',v=>{k=v;fresh()});
+pick('forms',v=>{sel=v;nxt=false;draw(true);hear(positions(c).find(p=>p.f===v).g)});
+$('play').onclick=()=>hear(easiest(c)[top].g);$('other').onclick=()=>{top=(top+1)%5;draw();hear(easiest(c)[top].g)};
+$('lab').onclick=()=>{lab=!lab;put('dico-doigts',+lab);draw()};
+$('open').onclick=()=>{stop();open=!open;put('dico-caged',+open);sel=easiest(c)[top].f;nxt=false;draw(true);if(open)$('caged').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})};
+const opts=()=>{$('tim').innerHTML=[['nylon','Nylon'],['jazz','Électrique douce']].map(a=>btn(a[0],a[0]===tim,a[1])).join('');$('arp').innerHTML=[[0,'Plaqué'],[.035,'Égrené'],[.09,'Arpège']].map(a=>btn(a[0],a[0]===gap,a[1])).join('')};
+pick('tim',v=>{tim=v;put('cinqcases-timbre',v);opts();hear(easiest(c)[top].g)});pick('arp',v=>{gap=+v;put('jeux-ecart',v);opts();hear(easiest(c)[top].g)});
+function hash(){let x;try{x=read(decodeURIComponent(location.hash.slice(1)))}catch(e){}if(x){r=x.root;k=x.k;top=0;sel=null;nxt=false}return x}
+addEventListener('hashchange',()=>{stop();hash();draw(true)});hash();opts();draw(true);
+let w=innerWidth;addEventListener('resize',()=>{if(innerWidth!==w){w=innerWidth;draw(true)}});
+</script></body></html>
