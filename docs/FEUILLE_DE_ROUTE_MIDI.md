@@ -1,0 +1,42 @@
+# Feuille de route : piano MIDI et « prof en direct »
+
+Dernière mise à jour : 30 décembre 2026. **Rien de ce document n'est encore codé.**
+
+## Décisions de l'utilisateur
+- Base : `harmonie-trainer`. Objectif : **harmonie jazz** (pas l'harmonie classique).
+- Priorité à l'approche pédagogique.
+- Matériel : Galaxy Tab A8 (Chrome) et Yamaha CLP-775.
+- Afficher le **nom de l'accord** et les **degrés**. Portée : plus tard, si utile.
+- Mémoriser la progression. Git sert au partage ; un usage local risque de devenir nécessaire.
+- Usage non commercial.
+
+## Vérifié
+- Le MIDI Bluetooth fonctionne : test réussi par l'utilisateur avec <https://fheyen.github.io/midi-chords/>.
+- `src/` ne contient aucune entrée MIDI : les notes viennent du clavier à l'écran.
+
+## Étapes, dans l'ordre
+1. **Entrée MIDI** (Web MIDI) : affichage des notes tenues, gestion de la pédale de sustain et des notes hors de la plage 48–83.
+2. **Nom de l'accord et degrés** en direct. La tonalité est choisie par l'utilisateur, pas devinée. Orthographe des notes selon la tonalité (le MIDI ne distingue pas Do♯ de Ré♭). Évaluer [Tonal](https://github.com/tonaljs/tonal) (MIT), déjà cité dans `REFERENCES_MIDI_VOICINGS.md`.
+3. **« Mes voicings »** au piano, puis « Atelier jazz », puis Parcours.
+4. **Pédagogie** : expliquer le pourquoi des notes-guides et de la conduite des voix.
+5. **Prof, version sans serveur** : un bouton « Copier ma réponse » (notes MIDI, accord demandé, tonalité) à coller dans la conversation avec Claude.
+6. **Prof, version connecteur MCP** (à étudier après l'étape 5) : outils du type `poser_question` et `lire_reponse`.
+7. **Usage local** : application installable et utilisable hors ligne ; NAS seulement si nécessaire.
+8. **Portée** : seulement si elle manque à l'usage.
+
+## Contraintes du « prof en direct »
+- Claude n'entend pas le piano et ne reçoit pas les notes en continu : l'échange se fait tour par tour.
+- Un connecteur MCP doit être joignable en HTTPS depuis l'extérieur ; un NAS purement local ne suffit pas.
+- La justesse des notes se corrige dans l'application, sans IA. Claude sert à juger les voicings, la conduite des voix et à choisir l'exercice suivant.
+- Aucune clé d'API dans le dépôt ni dans la page publiée.
+
+## Mémoire de la progression
+- La progression est stockée dans le navigateur ; « Exporter mes progrès » produit un fichier JSON.
+- Changer d'adresse (GitHub Pages vers NAS) repart d'un stockage vide : exporter puis importer.
+- Ne pas publier les fichiers de progression dans ce dépôt, qui est public.
+
+## Règles de travail
+Celles de [`AGENT_WORK_LOG.md`](AGENT_WORK_LOG.md) : branche dédiée, compte rendu, aucune fusion dans `main` sans validation explicite.
+
+## Prochaine action
+Rédiger le plan de l'étape 1, à valider avant de coder.
