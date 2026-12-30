@@ -1,6 +1,6 @@
 // Accompagnement swing minimal : décompte, batterie, basse. Deux sorties : son de la tablette ou sons du piano en MIDI.
-import {pitchOf} from "./chord-name.js";
-import {chordAt} from "./voicing-families.js";
+import {pitchOf} from "./chord-name.js?v=2";
+import {chordAt} from "./voicing-families.js?v=2";
 const BARS=[1,1,2];
 export function buildTimeline({keys,level,tempo,bass}){
  const beat=60000/tempo,events=[],chords=[];

@@ -47,5 +47,5 @@ export function createKeyboard(host,{onKey=()=>{},base=null}={}){
    key.setAttribute("aria-label",(mark?.state?mark.name+" "+SPOKEN[mark.state]:"Note "+midi)+(mark?.ghost?", jouée dans l’accord précédent":""));
   }
  }
- return {show,x:midi=>centers.get(midi)/100*host.clientWidth,whites:()=>[...keys.keys()].filter(m=>!isBlack(m))};
+ return {show,reset(){range=null},x:midi=>centers.get(midi)/100*host.clientWidth,whites:()=>[...keys.keys()].filter(m=>!isBlack(m))};
 }

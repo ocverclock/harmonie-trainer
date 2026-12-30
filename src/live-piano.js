@@ -1,6 +1,6 @@
 import {midiSession,linkText} from "./midi-session.js?v=2";
 import {createPedalPanel} from "./pedal-panel.js?v=2";
-import {nameChord,romanOf,cadence,correct,noteInKey,pitchOf,INTERVALS,MAJOR_KEYS,MINOR_KEYS} from "./chord-name.js";
+import {nameChord,romanOf,cadence,correct,noteInKey,pitchOf,INTERVALS,MAJOR_KEYS,MINOR_KEYS,describePlayed} from "./chord-name.js?v=2";
 import {createKeyboard} from "./live-keyboard.js?v=2";
 
 const $=id=>document.getElementById(id),STORE="harmonie-piano-live-v1";
@@ -93,7 +93,7 @@ function render(){
   if(checked){
    info=target.tones;feedback.dataset.ok=checked.ok;
    const missing=checked.missing.map(t=>t.name+" ("+t.degree+")"),extra=checked.extra.map(n=>noteInKey(n,tonic));
-   feedback.textContent=checked.ok?"Juste. Renversement et octaves libres.":[missing.length?"Il manque "+missing.join(", "):"",extra.length?"En trop : "+[...new Set(extra)].join(", "):""].filter(Boolean).join(". ")+".";
+   feedback.textContent=checked.ok?"Juste. Renversement et octaves libres.":[describePlayed([...checked.marks].filter(([,s])=>s!=="missing").map(([m])=>m),tonic,{root:pitchOf(target.root)}),missing.length?"Il manque "+missing.join(", "):"",extra.length?"En trop : "+[...new Set(extra)].join(", "):""].filter(Boolean).join(". ")+".";
    now=checked.ok?(step<2?"Relâche les touches : accord suivant.":"Cadence terminée. Relâche les touches pour recommencer."):"Corrige l’accord, puis appuie de nouveau.";
   }else if(praise){feedback.dataset.ok=true;feedback.textContent=praise}
   if(!checked)now=played.length?"Garde l’accord enfoncé et appuie à gauche pour valider.":"Plaque l’accord et garde les touches enfoncées.";

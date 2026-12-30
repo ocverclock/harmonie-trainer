@@ -271,3 +271,9 @@ Copier ce bloc **à chaque jalon significatif** et le compléter avec des élém
 - **Non vérifié** : son réel de l'accompagnement (jamais écouté), sons du CLP-775 en MIDI, retard Bluetooth réel, tablette.
 - Validation demandée : fusion dans `main`.
 - **Suite** : fusionné et publié (1dbf4b0). L'utilisateur confirme que la batterie en MIDI fonctionne sur le CLP-775. Contrebasse, retard réel et correcteur : pas encore de retour.
+
+### 2026-12-30 — Mineur, accord joué nommé, « Je fais quoi ? » (branche `claude/ii-v-i-mineur`)
+- Contrôle de publication réparé et fusionné : il compare les fichiers en ligne à ceux du commit.
+- II–V–I mineur, nom de l'accord joué après une erreur, aide par onglet, clavier de trois octaves.
+- Vérifié : `npm test` et les 10 scripts Chromium, piano simulé. **Non vérifié** : au piano réel.
+- Validation demandée : fusion dans `main`.

@@ -1,6 +1,6 @@
 # Parcours pédagogique : proposition
 
-30 décembre 2026. **Première tranche codée** (`cadence.html`, II–V–I majeur), à essayer sur la tablette ; le reste est une proposition. Priorité n° 1 du projet, à la demande de l'utilisateur : l'application est disparate.
+30 décembre 2026. **Première tranche codée** (`cadence.html`, II–V–I majeur et mineur) ; le reste est une proposition. Priorité n° 1 du projet, à la demande de l'utilisateur : l'application est disparate.
 
 ## Diagnostic
 - Sept entrées sans ordre : Parcours (21 leçons, 89 exercices), Accords (8 niveaux), II–V–I secondaires (5), Mes voicings (5), Atelier jazz, Jeux (3), Piano en direct (24 cadences).
@@ -84,4 +84,8 @@ Les identifiants des 89 exercices et la progression enregistrée sont conservés
 - Ordres : le I devient le II, cycle des quintes, au hasard, mes points faibles.
 - En rythme, on peut anticiper d'un demi-temps, lâcher la basse ou corriger une note dans la mesure.
 - Différence avec la proposition : dans « Enchaîner », la correction vient à chaque accord ; celle de fin de cadence reste dans « Mes voicings ».
-- Limites : majeur seulement ; suivi séparé (`harmonie-route-v1`), pas encore inclus dans « Exporter mes progrès » ; pas de test d'entrée ni de nouvel accueil.
+- **Mineur** : IIm7♭5, V7♭9 (puis ♭9♭13), Im6/9. Sur le I, 6, 7 et ♭7 se valent ; sur le V, ♭9, ♯9, ♯11 et ♭13 sont admis, 9 et 13 naturelles non ; doubler la fondamentale du II est normal.
+- Après une validation fausse, l'écran nomme l'accord réellement joué (« Tu joues C9 »), aussi dans « Piano en direct » et dans le bilan en rythme.
+- « Je fais quoi ? » explique l'onglet et compare les cinq ; une phrase reste visible en permanence. Raison : l'utilisateur n'avait pas compris seul que Voyager sert à changer de tonalité sans tempo.
+- Clavier limité à trois octaves (C2–C5) sur cet écran, agrandi seulement si l'on joue plus loin. L'utilisateur travaille **en portrait**.
+- Limites : majeur et mineur ne se mélangent pas encore dans une même série ; suivi séparé (`harmonie-route-v1`), pas encore inclus dans « Exporter mes progrès » ; pas de test d'entrée ni de nouvel accueil.

@@ -50,4 +50,4 @@ Celles de [`AGENT_WORK_LOG.md`](AGENT_WORK_LOG.md) : branche dédiée, compte re
 - **Priorité : une pédagogie progressive et ludique, qui relie l'ensemble.** Proposition : [`PARCOURS_PEDAGOGIQUE.md`](PARCOURS_PEDAGOGIQUE.md).
 
 ## Prochaine action
-`cadence.html` est publié et la batterie jouée par les sons du CLP-775 fonctionne. Restent à confirmer au piano : la contrebasse (« Sans fondamentale »), le retard mesuré et la justesse du correcteur. Ensuite : II–V–I mineur, grilles en boucle, export du suivi, puis nouvel accueil.
+Essai au piano du mineur et de l'écran revu (portrait). Restent à confirmer : contrebasse MIDI, retard mesuré, justesse du correcteur. Ensuite : grilles en boucle, export du suivi, puis nouvel accueil.

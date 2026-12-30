@@ -33,11 +33,15 @@ const TYPES=[
  ["sus4","1 4 5"],["7sus4","1 4 5 ♭7"],["maj9","1 3 5 7 9"],["m9","1 ♭3 5 ♭7 9"],["9","1 3 5 ♭7 9"],
  ["13","1 3 5 ♭7 9 13"],["13","1 3 5 ♭7 13"],["maj13","1 3 5 7 9 13"],["maj13","1 3 5 7 13"],["m13","1 ♭3 5 ♭7 9 13"],
  ["7♭9","1 3 5 ♭7 ♭9"],["7♯9","1 3 5 ♭7 ♯9"],["7♭13","1 3 5 ♭7 ♭13"],["7♯11","1 3 5 ♭7 ♯11"],["maj7♯11","1 3 5 7 ♯11"],
+ ["m6/9","1 ♭3 5 6 9"],["m(maj9)","1 ♭3 5 7 9"],["7♭9♭13","1 3 5 ♭7 ♭9 ♭13"],["7♭9♭13","1 3 ♭7 ♭9 ♭13"],["m11♭5","1 ♭3 ♭5 ♭7 11"],["m9♭5","1 ♭3 ♭5 ♭7 9"],
  ["m11","1 ♭3 5 ♭7 9 11"],["m11","1 ♭3 5 ♭7 11"],["9sus4","1 4 5 ♭7 9"],["6/9","1 3 5 6 9"],["add9","1 3 5 9"],["m(add9)","1 ♭3 5 9"],["sus2","1 2 5"]
 ].map(([suffix,text])=>{const tones=text.split(" ").map(parse);return {suffix,tones,pcs:tones.map(t=>t.semitones)}});
 const DOMINANT=/^(7|9|13)/;
 const same=(set,list)=>set.size===list.length&&list.every(x=>set.has(x));
 
+export function buildTones(root,degrees){
+ return degrees.split(" ").map(parse).map(t=>({degree:t.label,pc:mod(pitchOf(root)+t.semitones),name:spell(root,t.step,t.semitones)}));
+}
 export function buildChord(root,suffix){
  const type=TYPES.find(t=>t.suffix===suffix);
  if(!type)throw new Error("Type d'accord inconnu : "+suffix);
@@ -73,6 +77,18 @@ export function nameChord(midis,tonic="C"){
  return found.length&&["+","°7"].includes(found[0].suffix)?found.slice(0,1):found;
 }
 export const INTERVALS=["octave","seconde mineure","seconde majeure","tierce mineure","tierce majeure","quarte juste","triton","quinte juste","sixte mineure","sixte majeure","septième mineure","septième majeure"];
+// Ce que l'élève joue réellement, pour comprendre une erreur. bass : note jouée par l'accompagnement.
+// root : fondamentale attendue, préférée quand deux lectures existent (Dm7/F plutôt que F6).
+export function describePlayed(midis,tonic,{bass=null,root=null}={}){
+ const own=[...new Set(midis)].sort((a,b)=>a-b);
+ if(!own.length)return "";
+ const all=bass===null?own:[Math.min(own[0]-1-mod(own[0]-1-bass),own[0]-1),...own];
+ const names=[...new Set(all.map(m=>noteInKey(m,tonic)))],lead=bass===null?"Tu joues ":"Avec la basse "+noteInKey(bass,tonic)+", cela donne ";
+ if(names.length===1)return "Tu joues "+names[0]+" seul";
+ if(names.length===2)return lead+names.join(" et ")+" ("+INTERVALS[mod(all.find(m=>mod(m)!==mod(all[0]))-all[0])]+")";
+ const found=nameChord(all,tonic),chord=found.find(c=>pitchOf(c.root)===root)||found[0];
+ return chord?lead+chord.symbol+(chord.omitted?" "+chord.omitted:""):"Tu joues "+names.join(" ")+" : pas un accord courant";
+}
 export function cadence(tonic,mode){
  const at=n=>noteInKey(pitchOf(tonic)+n,tonic);
  return mode==="minor"

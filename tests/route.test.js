@@ -1,17 +1,18 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {LEVELS,chordAt,gradeVoicing,exampleCadence,keySeries,CHAIN,FIFTHS} from "../src/voicing-families.js";
+import {LEVELS,chordAt,gradeVoicing,exampleCadence,keySeries,CHAIN,FIFTHS,keysOf,toMajor} from "../src/voicing-families.js";
+import {describePlayed} from "../src/chord-name.js";
 import {createRouteStore} from "../src/route-store.js";
 import {measureOffset,judgeWindow} from "../src/timing.js";
 import {buildTimeline,countInTimeline} from "../src/backing.js";
 const memory=()=>{const m=new Map();return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)}};
 
 test("tous les exemples sont justes, jouables et enchaînés de près",()=>{
- for(const level of LEVELS)for(const key of FIFTHS){
+ for(const level of LEVELS)for(const key of [...FIFTHS,...keysOf(true)]){
   const steps=exampleCadence(level.id,key);
   steps.forEach(({chord,midis})=>{
    assert.ok(gradeVoicing(chord,midis).ok,level.id+" "+key+" "+chord.symbol+" "+midis+" "+gradeVoicing(chord,midis).message);
-   assert.ok(midis.every((m,i)=>m>=24&&m<=84&&(!i||m>midis[i-1])));
+   assert.ok(midis.every((m,i)=>m>=36&&m<=72&&(!i||m>midis[i-1])));
   });
   const hand=s=>s.chord.rootless?s.midis:s.midis.slice(1);
   for(const i of [1,2])hand(steps[i]).forEach((m,v)=>assert.ok(Math.abs(m-hand(steps[i-1])[v])<=3,level.id+" "+key));
@@ -65,4 +66,25 @@ test("accompagnement : décompte, mesures et basse sous l'accord",()=>{
  const bass=t.events.filter(e=>e.kind==="bass");assert.equal(bass.length,12*16);assert.ok(bass.every(e=>e.note>=27&&e.note<=51));
  for(const c of t.chords)assert.equal(bass.find(e=>e.t===c.t).note%12,c.chord.rootPc);
  assert.equal(buildTimeline({keys:["C"],level:"nine",tempo:90,bass:false}).events.filter(e=>e.kind==="bass").length,0);
+});
+test("mineur : couleurs usuelles acceptées, notes du majeur refusées",()=>{
+ const at=(l,i)=>chordAt(l,"Cm",i),ok=(l,i,n)=>gradeVoicing(at(l,i),n).ok;
+ assert.deepEqual([0,1,2].map(i=>at("nine",i).symbol),["Dm7♭5","G7♭9","Cm6/9"]);assert.equal(at("rootless",1).roman,"V7♭9♭13");
+ for(const last of [57,58,59])assert.ok(ok("four",2,[36,51,55,last]),"6, ♭7 ou 7 sur le I");
+ assert.match(gradeVoicing(at("four",2),[36,51,55]).message,/A \(6\) ou B \(7\) ou B♭ \(♭7\)/);
+ assert.match(gradeVoicing(at("four",0),[38,53,57,60]).message,/Il manque A♭ \(♭5\)\. En trop : A \(5\)/);
+ assert.equal(ok("nine",1,[43,53,57,59,62]),false);assert.ok(ok("nine",1,[43,53,56,59,63]));
+ assert.ok(ok("rootless",0,[53,56,60,62]));assert.equal(ok("rootless",1,[43,53,56,59,63]),false);
+ assert.deepEqual(keySeries("chain",3,"Cm"),["Cm","B♭m","G♯m"]);assert.equal(toMajor("G♯m"),"A♭");
+ assert.deepEqual(keySeries("weak",1,"Cm",{weakness:k=>k==="F♯m"?3:0}),["F♯m"]);
+ const bass=buildTimeline({keys:["Cm"],level:"rootless",tempo:120,bass:true}).events.filter(e=>e.kind==="bass").map(e=>e.note%12);
+ assert.deepEqual(bass.slice(0,3),[2,5,8]);assert.deepEqual(bass.slice(4,7),[7,11,2]);
+});
+test("nommer ce qui est joué",()=>{
+ assert.equal(describePlayed([36,52,58,62],"B♭"),"Tu joues C9 sans quinte");
+ assert.equal(describePlayed([38,53,57,60],"Cm"),"Tu joues Dm7");
+ assert.equal(describePlayed([53,57,60,62],"C",{root:2}),"Tu joues Dm7/F");
+ assert.equal(describePlayed([38,53],"C"),"Tu joues D et F (tierce mineure)");assert.equal(describePlayed([38,50],"C"),"Tu joues D seul");
+ assert.equal(describePlayed([53,57,60,64],"C",{bass:2,root:2}),"Avec la basse D, cela donne Dm9");
+ assert.equal(describePlayed([60,61,62],"C"),"Tu joues C D♭ D : pas un accord courant");
 });

@@ -1,10 +1,11 @@
 import {midiSession,linkText} from "./midi-session.js?v=2";
 import {createPedalPanel} from "./pedal-panel.js?v=2";
-import {createKeyboard} from "./live-keyboard.js?v=2";
-import {noteInKey} from "./chord-name.js";
-import {LEVELS,levelOf,chordAt,gradeVoicing,exampleCadence,keySeries,FIFTHS} from "./voicing-families.js";
+import {createKeyboard} from "./live-keyboard.js?v=3";
+import {noteInKey,describePlayed} from "./chord-name.js?v=2";
+import {LEVELS,levelOf,chordAt,gradeVoicing,exampleCadence,keySeries,keysOf,isMinor,toMajor,toMinor} from "./voicing-families.js?v=2";
 import {createRouteStore} from "./route-store.js";
-import {buildTimeline,countInTimeline,createAudioSink,createMidiSink,createPlayer} from "./backing.js";
+import {buildTimeline,countInTimeline,createAudioSink,createMidiSink,createPlayer} from "./backing.js?v=2";
+import {HELP} from "./route-help.js";
 import {measureOffset,judgeWindow} from "./timing.js";
 
 const $=id=>document.getElementById(id);
@@ -12,7 +13,7 @@ const MODES=[["learn","Comprendre"],["place","Poser"],["link","Enchaîner"],["tr
 const ORDERS={chain:"le I devient le II",fifths:"cycle des quintes",shuffle:"au hasard",weak:"mes points faibles"};
 const store=createRouteStore((()=>{try{localStorage.length;return localStorage}catch{return {getItem:()=>null,setItem(){}}}})());
 const S={level:"nine",key:"C",mode:"learn",order:"chain",count:3,tempo:90,output:"audio",volume:.8,faster:false,...store.settings};
-S.level=levelOf(S.level).id;if(!FIFTHS.includes(S.key))S.key="C";if(!ORDERS[S.order])S.order="chain";if(!MODES.some(m=>m[0]===S.mode))S.mode="learn";
+S.level=levelOf(S.level).id;if(!keysOf(isMinor(S.key)).includes(S.key))S.key="C";if(!ORDERS[S.order])S.order="chain";if(!MODES.some(m=>m[0]===S.mode))S.mode="learn";
 const set=values=>{Object.assign(S,values);store.set("settings",values)};
 
 const session=midiSession(),player=createPlayer(),audio=createAudioSink(),midiOut=createMidiSink(()=>session.output());
@@ -21,10 +22,13 @@ const timingOf=()=>store.timing[S.output];
 let series=[S.key],at=0,step=0,results=[null,null,null],checked=null,clean=true,streak=0,praise="",recent=[];
 const touched=new Set();
 let run=null,report=null,cal=null,error="";
+const spoken=k=>k.replace(/m$/,"")+(isMinor(k)?" mineur":" majeur");
+const playedText=(chord,list)=>describePlayed(list,chord.key,{root:chord.rootPc,bass:chord.rootless?chord.rootPc:null});
 const notes=()=>[...new Set([...session.held,...touched])].sort((a,b)=>a-b);
 const key=()=>series[at],current=()=>chordAt(S.level,key(),step);
 
 function restart(){
+ keyboard.reset();
  player.stop();run=null;report=null;error="";
  series=S.mode==="travel"||S.mode==="groove"?keySeries(S.order,S.count,S.key,{weakness:k=>store.weakness(S.level,k)}):[S.key];
  at=0;cadence();render();
@@ -61,6 +65,7 @@ session.subscribe({
   render();
  },
  onPedal(){
+  if($("helpBox").open)return $("helpBox").close();
   if(cal||run)return;
   if(S.mode==="groove")return void startGroove();
   if(S.mode==="learn")return setMode("place");
@@ -135,7 +140,7 @@ $("calClose").onclick=()=>{$("calibration").close();closeCal()};
 $("calibration").addEventListener("close",closeCal);
 
 // ---- Affichage
-const keyboard=createKeyboard($("keyboard"),{onKey(n){
+const keyboard=createKeyboard($("keyboard"),{base:[36,72],onKey(n){
  if(run||S.mode==="learn"||S.mode==="groove")return;
  if(touched.has(n))touched.delete(n);else{touched.add(n);praise="";if(checked&&!checked.ok)checked=null}
  recent=notes();render();
@@ -164,10 +169,10 @@ const ring=(r,a)=>[(110+r*Math.sin(a)).toFixed(1),(110-r*Math.cos(a)).toFixed(1)
 function renderWheel(){
  const active=run?run.line.chords[Math.max(0,run.now)]?.chord.key:S.mode==="travel"?key():S.key;
  let done=0;
- $("wheel").innerHTML='<svg viewBox="0 0 220 220" role="group" aria-label="Les 12 tonalités">'+FIFTHS.map((k,i)=>{
+ $("wheel").innerHTML='<svg viewBox="0 0 220 220" role="group" aria-label="Les 12 tonalités">'+keysOf(isMinor(S.key)).map((k,i)=>{
   const a=(i-.5)*Math.PI/6,b=(i+.5)*Math.PI/6,m=i*Math.PI/6,{state,tempo}=store.status(S.level,k);if(state==="done")done++;
   const [x,y]=ring(81,m),word={new:"pas encore jouée",once:"réussie une fois",done:"acquise",weak:"à revoir"}[state];
-  return '<g data-key="'+k+'" data-s="'+state+'" role="button" tabindex="0" aria-pressed="'+(k===active)+'" aria-label="'+k+" majeur, "+word+'"><path d="M'+ring(106,a)+'A106 106 0 0 1 '+ring(106,b)+'L'+ring(56,b)+'A56 56 0 0 0 '+ring(56,a)+'Z"/><text x="'+x+'" y="'+(Number(y)+(state==="new"?5:1))+'">'+k+'</text>'+(state==="new"?"":'<text class="mark" x="'+x+'" y="'+(Number(y)+14)+'">'+(tempo||{once:"✓",done:"✓✓",weak:"×"}[state])+'</text>')+'</g>';
+  return '<g data-key="'+k+'" data-s="'+state+'" role="button" tabindex="0" aria-pressed="'+(k===active)+'" aria-label="'+spoken(k)+", "+word+'"><path d="M'+ring(106,a)+'A106 106 0 0 1 '+ring(106,b)+'L'+ring(56,b)+'A56 56 0 0 0 '+ring(56,a)+'Z"/><text x="'+x+'" y="'+(Number(y)+(state==="new"?5:1))+'">'+k+'</text>'+(state==="new"?"":'<text class="mark" x="'+x+'" y="'+(Number(y)+14)+'">'+(tempo||{once:"✓",done:"✓✓",weak:"×"}[state])+'</text>')+'</g>';
  }).join("")+'<text class="center" x="110" y="112">'+done+'/12</text><text class="sub" x="110" y="130">acquises</text></svg>';
  const chosen=$("wheel").querySelector("[aria-pressed=true]");chosen?.parentNode.append(chosen); // contour entier au premier plan
  $("wheel").querySelectorAll("g").forEach(g=>{const pick=()=>{set({key:g.dataset.key});restart()};g.onclick=pick;g.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();pick()}}});
@@ -182,18 +187,24 @@ function paintGroove(){
  paintStage(c.chord,[...[0,1,2].map(i=>{const m=run.marks[base+i];return [chords[base+i].chord.symbol,chords[base+i].chord.roman,m?(m.ok?"done":"bad"):"",base+i===n]}),...(chords[base+3]?[[chords[base+3].chord.symbol,"ensuite, en "+chords[base+3].chord.key,"next"]]:[])]);
  $("roman").textContent=c.chord.roman+" en "+c.chord.key+(chords[n+1]?" · ensuite "+chords[n+1].chord.symbol:"");
  list($("tones"),[]);const last=run.marks.at(-1);
- $("feedback").textContent=counting?"Décompte…":last&&!last.ok?last.chord.symbol+" : "+last.message:"";
+ const wrong=!counting&&last&&!last.ok;$("played").textContent=wrong&&last.played?playedText(last.chord,last.notes).replace("Tu joues","Tu as joué"):"";
+ $("feedback").textContent=counting?"Décompte…":wrong?last.chord.symbol+" : "+last.message:"";
  $("feedback").dataset.ok=!(last&&!last.ok);
  renderWheel();paintKeys();
 }
-const LESSON={
+const LESSON={major:{
  guide:["Deux notes suffisent","La tierce et la septième disent tout : majeur, mineur ou dominante. En passant de II à V, une note reste et l’autre descend d’un demi-ton. La main gauche ne joue que la fondamentale."],
  four:["Trois notes à droite, presque sans bouger","Tu ajoutes la quinte. Cherche les notes communes : d’un accord au suivant, la main droite ne bouge que d’un ou deux doigts."],
  nine:["La neuvième ouvre l’accord","À gauche la fondamentale, à droite 3, 7 et 9, avec la quinte si tu veux. Écoute le chemin : la neuvième du II devient la treizième possible du V."],
  rootless:["La basse n’est plus à toi","C’est ta main droite de l’étape précédente, sans la fondamentale : le bassiste la joue. Sur le V, la treizième remplace la quinte. En jeu lent, imagine la basse ; en rythme, elle est là."]
-};
+},minor:{
+ guide:["Même chemin, autre arrivée","De II à V, une note reste et l’autre descend d’un demi-ton, comme en majeur. Puis les deux descendent d’un ton vers le I : tierce mineure et sixte. La septième, majeure ou mineure, est acceptée aussi."],
+ four:["La quinte abaissée annonce le mineur","Sur le II, c’est la quinte diminuée qui fait la différence avec un m7 de majeur. Sur le I, tu peux jouer la sixte ou la septième."],
+ nine:["Une note fait tout le voyage","La quinte diminuée du II reste en place et devient la ♭9 du V, puis descend d’un demi-ton sur la quinte du I. Sur le II, on double la fondamentale plutôt que d’ajouter une neuvième."],
+ rootless:["♭9 et ♭13 : la tension du V mineur","La basse n’est plus à toi. Sur le V, la ♭13 remplace la quinte et devient la tierce du I. Sur le II, garder la fondamentale en haut de l’accord est normal."]
+}};
 function renderLesson(){
- const steps=exampleCadence(S.level,S.key),[title,text]=LESSON[S.level];
+ const steps=exampleCadence(S.level,S.key),[title,text]=LESSON[isMinor(S.key)?"minor":"major"][S.level];
  $("lesson").innerHTML="<h2></h2><p></p><div class='line'><button type='button' class='main' id='hear'>Écouter en "+S.key+"</button></div>";
  $("lesson").querySelector("h2").textContent=title;$("lesson").querySelector("p").textContent=text;
  list($("steps"),steps.map((s,i)=>[s.chord.symbol,s.chord.roman,"",i===lessonStep]));
@@ -208,7 +219,7 @@ function renderReport(){
  h.textContent=report.good+" accords justes sur "+report.total+" à "+report.tempo;
  const placed=report.late===null?"":Math.abs(report.late)<=40?"Placement : bien sur le temps.":"Placement : "+Math.abs(report.late)+" ms "+(report.late>0?"derrière":"devant")+" le temps en moyenne.";
  p.textContent=[placed,report.good===report.total&&S.faster?"Prochain tour à "+S.tempo+".":""].join(" ");
- for(const {key:k,marks} of report.byKey){const bad=marks.filter(m=>!m.ok);if(!bad.length)continue;const li=document.createElement("li"),b=document.createElement("b");b.textContent=k+" : ";li.append(b,bad.map(m=>m.chord.symbol+", "+m.message.charAt(0).toLowerCase()+m.message.slice(1)).join(" "));ul.append(li)}
+ for(const {key:k,marks} of report.byKey){const bad=marks.filter(m=>!m.ok);if(!bad.length)continue;const li=document.createElement("li"),b=document.createElement("b");b.textContent=k+" : ";li.append(b,bad.map(m=>m.chord.symbol+", "+(m.played?playedText(m.chord,m.notes).replace("Tu joues","tu as joué").replace(/^Avec/,"avec")+". "+m.message:m.message.toLowerCase())).join(" "));ul.append(li)}
  box.append(h,p,ul);
 }
 function renderOptions(){
@@ -242,11 +253,14 @@ function render(){
  document.body.dataset.link=session.link;$("connectText").textContent=linkText(session);
  $("modes").innerHTML=MODES.map(([id,t])=>'<button type="button" data-mode="'+id+'" aria-pressed="'+(S.mode===id)+'">'+t+'</button>').join("");
  $("modes").querySelectorAll("button").forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
- const learn=S.mode==="learn";
+ const learn=S.mode==="learn",minor=isMinor(S.key);
+ $("goal").firstElementChild.textContent=HELP[S.mode].line;
+ $("tonality").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",(b.dataset.t==="minor")===minor));
+ LEVELS.forEach((l,i)=>{$("level").options[i].text=l[minor?"minor":"major"].label});
  $("lesson").hidden=!learn;$("report").hidden=!report||!!run;$("play").hidden=learn||(!!report&&!run);
  renderOptions();renderWheel();
  if(run){paintGroove();return}
- const chord=current(),feedback=$("feedback");delete feedback.dataset.ok;
+ const chord=current(),feedback=$("feedback");delete feedback.dataset.ok;$("played").textContent=checked&&!checked.ok?playedText(checked.chord,checked.notes)+".":"";
  let now="";
  if(learn){renderLesson();now="Appuie à gauche pour essayer toi-même."}
  else if(report){renderReport();list($("steps"),[])}
@@ -255,7 +269,7 @@ function render(){
   paintStage(chord,[...three.map((c,i)=>[c.symbol,c.roman,results[i]===null?"":results[i]?"done":"bad",i===step]),...(after?[[chordAt(S.level,after,0).symbol,"ensuite, en "+after,"next"]]:[])]);
   if(S.mode==="groove"){feedback.textContent="";list($("tones"),[]);$("roman").textContent=levelOf(S.level).bass==="toi"?"Tu joues la basse, la batterie t’accompagne.":"Basse et batterie t’accompagnent.";}
   else{
-   list($("tones"),checked||S.mode==="place"?chord.need.map(t=>[t.name,t.degree]):[]);
+   list($("tones"),checked||S.mode==="place"?chord.need.map(t=>[t.name,t.degree+(t.or?" ou 7":"")]):[]);
    if(checked){feedback.dataset.ok=checked.ok;feedback.textContent=checked.ok?"Juste.":checked.message;now=checked.ok?"Relâche les touches pour continuer.":"Corrige l’accord, puis appuie de nouveau."}
    else{if(praise)feedback.dataset.ok=true;feedback.textContent=praise;now=notes().length?"Garde l’accord enfoncé et appuie à gauche pour valider.":S.mode==="place"?"Pose l’accord montré, ou une autre disposition juste.":"Plaque "+chord.symbol+" et garde les touches enfoncées."}
   }
@@ -263,8 +277,17 @@ function render(){
  panel.show({now,action:learn?"Essayer":checked?(checked.ok?"Continuer":"Réessayer"):"Valider",disabled:!learn&&!checked&&!notes().length&&!recent.length});
  paintKeys();
 }
-$("level").replaceChildren(...LEVELS.map(l=>new Option(l.label+" ("+l.short+")",l.id)));$("level").value=S.level;
+$("level").replaceChildren(...LEVELS.map(l=>new Option(l.major.label,l.id)));$("level").value=S.level;
 $("level").onchange=e=>{set({level:e.target.value});lessonStep=0;restart()};
+$("tonality").querySelectorAll("button").forEach(b=>b.onclick=()=>{set({key:(b.dataset.t==="minor"?toMinor:toMajor)(S.key)});lessonStep=0;restart()});
+$("help").onclick=()=>{
+ if(run){player.stop();run=null;render()}
+ const h=HELP[S.mode],fill=(host,tag,items)=>host.replaceChildren(...items.map(t=>{const e=document.createElement(tag);e.textContent=t;return e}));
+ $("helpTitle").textContent=MODES.find(m=>m[0]===S.mode)[1];fill($("helpSteps"),"li",h.steps);$("helpNext").textContent=h.next;
+ $("helpTabs").replaceChildren(...MODES.map(([id,title])=>{const b=document.createElement("button"),t=document.createElement("b");b.type="button";t.textContent=title;b.append(t,HELP[id].line);if(id===S.mode)b.setAttribute("aria-current","true");b.onclick=()=>{$("helpBox").close();setMode(id)};return b}));
+ $("helpBox").showModal();$("helpBox").scrollTop=0;
+};
+$("helpClose").onclick=()=>$("helpBox").close();
 $("connect").onclick=()=>session.connect();
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&run){player.stop();run=null;render()}});
 addEventListener("resize",()=>{run?paintKeys():render()});
