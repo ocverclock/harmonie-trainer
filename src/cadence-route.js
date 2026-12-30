@@ -2,11 +2,11 @@ import {midiSession,linkText} from "./midi-session.js?v=2";
 import {createPedalPanel} from "./pedal-panel.js?v=2";
 import {createKeyboard} from "./live-keyboard.js?v=3";
 import {noteInKey,describePlayed} from "./chord-name.js?v=2";
-import {LEVELS,levelOf,chordAt,gradeVoicing,exampleCadence,keySeries,keysOf,isMinor,toMajor,toMinor} from "./voicing-families.js?v=2";
+import {LEVELS,levelOf,chordAt,gradeVoicing,creditedLevel,exampleCadence,keySeries,keysOf,isMinor,toMajor,toMinor} from "./voicing-families.js?v=2";
 import {createRouteStore} from "./route-store.js";
 import {buildTimeline,countInTimeline,createAudioSink,createMidiSink,createPlayer} from "./backing.js?v=2";
 import {HELP} from "./route-help.js";
-import {measureOffset,judgeWindow} from "./timing.js";
+import {measureOffset,judgeWindow} from "./timing.js?v=2";
 
 const $=id=>document.getElementById(id);
 const MODES=[["learn","Comprendre"],["place","Poser"],["link","Enchaîner"],["travel","Voyager"],["groove","Jouer en rythme"]];
@@ -19,7 +19,7 @@ const set=values=>{Object.assign(S,values);store.set("settings",values)};
 const session=midiSession(),player=createPlayer(),audio=createAudioSink(),midiOut=createMidiSink(()=>session.output());
 const sink=()=>S.output==="midi"?midiOut:audio;
 const timingOf=()=>store.timing[S.output];
-let series=[S.key],at=0,step=0,results=[null,null,null],checked=null,clean=true,streak=0,praise="",recent=[];
+let series=[S.key],at=0,step=0,results=[null,null,null],checked=null,clean=true,given=[],credit="",streak=0,praise="",recent=[];
 const touched=new Set();
 let run=null,report=null,cal=null,error="";
 const spoken=k=>k.replace(/m$/,"")+(isMinor(k)?" mineur":" majeur");
@@ -33,19 +33,24 @@ function restart(){
  series=S.mode==="travel"||S.mode==="groove"?keySeries(S.order,S.count,S.key,{weakness:k=>store.weakness(S.level,k)}):[S.key];
  at=0;cadence();render();
 }
-function cadence(){step=0;results=[null,null,null];checked=null;clean=true;touched.clear();recent=[]}
+function cadence(){step=0;results=[null,null,null];checked=null;clean=true;given=[];touched.clear();recent=[]}
 
+function creditCadence(k,three,extra){
+ const id=creditedLevel(S.level,k,three);if(id)store.record(id,k,true,extra);
+ if(id!==S.level)credit=id?" Comptée dans « "+levelOf(id)[isMinor(k)?"minor":"major"].label+" ».":" Pour colorer la roue, ajoute les couleurs conseillées.";
+}
 // ---- À ton rythme : la pédale valide, le relâchement avance.
 function advance(){
- const ok=checked.chord.symbol;checked=null;touched.clear();recent=[];
+ const ok=checked.chord.symbol;given[step]=checked.notes;checked=null;touched.clear();recent=[];
  if(step<2){step++;praise=ok+" juste.";return}
- if(S.mode!=="place"){store.record(S.level,key(),clean);streak=clean?streak+1:0;store.best(streak)}
+ credit="";
+ if(S.mode!=="place"){if(clean)creditCadence(key(),given);else store.record(S.level,key(),false);streak=clean?streak+1:0;store.best(streak)}
  const done=key(),faultless=clean;
- if(at<series.length-1){at++;cadence();praise=done+" "+(faultless?"sans faute":"terminé")+". Maintenant "+key()+"."}
+ if(at<series.length-1){at++;cadence();praise=done+" "+(faultless?"sans faute":"terminé")+"."+credit+" Maintenant "+key()+"."}
  else{
   cadence();
   if(S.mode==="travel"){series=keySeries(S.order,S.count,S.order==="chain"||S.order==="fifths"?done:S.key,{weakness:k=>store.weakness(S.level,k)});if(series.length>1&&series[0]===done)series=[...series.slice(1),series[0]];at=0}
-  praise=(faultless?"Cadence sans faute":"Cadence terminée")+(S.mode==="travel"?". On continue en "+key()+".":", on recommence.");
+  praise=(faultless?"Cadence sans faute":"Cadence terminée")+(S.mode==="travel"?". On continue en "+key()+".":", on recommence.")+credit;
  }
 }
 function act(list){
@@ -92,11 +97,11 @@ function tick(elapsed){
  if(!run)return;
  const heard=elapsed-run.offset,{beat,chords}=run.line; // l'affichage suit ce que l'oreille entend
  while(run.done<chords.length&&heard>chords[run.done].end-beat/2+120){
-  const c=chords[run.done],r=judgeWindow(run.history,c.t-beat/2,c.end-beat/2,n=>gradeVoicing(c.chord,n));
+  const c=chords[run.done],r=judgeWindow(run.history,c.t-beat/2,c.end-beat/2,n=>gradeVoicing(c.chord,n,{relaxed:true}));
   run.marks.push({...r,chord:c.chord,late:r.played?r.at-c.t:null});run.done++;
   if(c.chord.index===2){
    const three=run.marks.slice(-3),ok=three.every(m=>m.ok);
-   store.record(S.level,c.chord.key,ok,{tempo:S.tempo});streak=ok?streak+1:0;store.best(streak);renderWheel();
+   if(ok)creditCadence(c.chord.key,three.map(m=>m.notes),{tempo:S.tempo});else store.record(S.level,c.chord.key,false);streak=ok?streak+1:0;store.best(streak);renderWheel();
   }
   run.now=-2;
  }
@@ -107,7 +112,7 @@ function tick(elapsed){
 function finishGroove(mine){
  if(run!==mine)return;
  const byKey=series.map((k,i)=>({key:k,marks:run.marks.slice(i*3,i*3+3)})),late=run.marks.filter(m=>m.ok).map(m=>m.late).sort((a,b)=>a-b);
- report={byKey,good:run.marks.filter(m=>m.ok).length,total:run.marks.length,late:late.length?Math.round(late[late.length>>1]):null,tempo:S.tempo};
+ report={byKey,good:run.marks.filter(m=>m.ok).length,total:run.marks.length,simple:run.marks.filter(m=>m.ok&&m.aim.length).length,late:late.length?Math.round(late[late.length>>1]):null,tempo:S.tempo};
  run=null;
  if(S.faster&&report.good===report.total)set({tempo:Math.min(200,S.tempo+5)});
  render();
@@ -218,7 +223,7 @@ function renderReport(){
  const box=$("report");box.replaceChildren();const h=document.createElement("h2"),p=document.createElement("p"),ul=document.createElement("ul");
  h.textContent=report.good+" accords justes sur "+report.total+" à "+report.tempo;
  const placed=report.late===null?"":Math.abs(report.late)<=40?"Placement : bien sur le temps.":"Placement : "+Math.abs(report.late)+" ms "+(report.late>0?"derrière":"devant")+" le temps en moyenne.";
- p.textContent=[placed,report.good===report.total&&S.faster?"Prochain tour à "+S.tempo+".":""].join(" ");
+ p.textContent=[placed,report.simple?report.simple+(report.simple>1?" accords joués":" accord joué")+" sans toutes les couleurs : c’est accepté.":"",report.good===report.total&&S.faster?"Prochain tour à "+S.tempo+".":""].join(" ");
  for(const {key:k,marks} of report.byKey){const bad=marks.filter(m=>!m.ok);if(!bad.length)continue;const li=document.createElement("li"),b=document.createElement("b");b.textContent=k+" : ";li.append(b,bad.map(m=>m.chord.symbol+", "+(m.played?playedText(m.chord,m.notes).replace("Tu joues","tu as joué").replace(/^Avec/,"avec")+". "+m.message:m.message.toLowerCase())).join(" "));ul.append(li)}
  box.append(h,p,ul);
 }
@@ -269,8 +274,8 @@ function render(){
   paintStage(chord,[...three.map((c,i)=>[c.symbol,c.roman,results[i]===null?"":results[i]?"done":"bad",i===step]),...(after?[[chordAt(S.level,after,0).symbol,"ensuite, en "+after,"next"]]:[])]);
   if(S.mode==="groove"){feedback.textContent="";list($("tones"),[]);$("roman").textContent=levelOf(S.level).bass==="toi"?"Tu joues la basse, la batterie t’accompagne.":"Basse et batterie t’accompagnent.";}
   else{
-   list($("tones"),checked||S.mode==="place"?chord.need.map(t=>[t.name,t.degree+(t.or?" ou 7":"")]):[]);
-   if(checked){feedback.dataset.ok=checked.ok;feedback.textContent=checked.ok?"Juste.":checked.message;now=checked.ok?"Relâche les touches pour continuer.":"Corrige l’accord, puis appuie de nouveau."}
+   list($("tones"),checked||S.mode==="place"?chord.need.map(t=>[t.name,t.degree+(t.or?" ou "+t.or[0].degree:"")]):[]);
+   if(checked){feedback.dataset.ok=checked.ok;feedback.textContent=checked.ok?["Juste.",checked.aim.length?playedText(checked.chord,checked.notes)+".":"",checked.tip].filter(Boolean).join(" "):checked.message;now=checked.ok?"Relâche les touches pour continuer.":"Corrige l’accord, puis appuie de nouveau."}
    else{if(praise)feedback.dataset.ok=true;feedback.textContent=praise;now=notes().length?"Garde l’accord enfoncé et appuie à gauche pour valider.":S.mode==="place"?"Pose l’accord montré, ou une autre disposition juste.":"Plaque "+chord.symbol+" et garde les touches enfoncées."}
   }
  }

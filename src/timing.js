@@ -15,15 +15,15 @@ export function judgeWindow(history,from,to,grade){
  const inside=history.filter(h=>h.t>=from&&h.t<to),attacks=inside.filter(h=>h.added.length);
  if(!attacks.length)return {ok:false,played:false,message:"Pas joué."};
  const low=Math.min(...attacks.flatMap(h=>h.added)); // basse jouée puis lâchée : elle compte
- const start=inside.indexOf(attacks[0]);let best=null;
- inside.slice(start).forEach((h,i,list)=>{
-  if(!h.notes.length)return;
-  const length=(list[i+1]?.t??to)-h.t;
-  for(const notes of [h.notes,low<h.notes[0]?[low,...h.notes]:null]){
-   if(!notes)continue;
-   const g=grade(notes),score=(g.ok?1e9:0)-1e6*(g.missing.length+g.extra.length+(g.bassWrong?1:0))+length;
-   if(!best||score>best.score)best={...g,score,notes};
-  }
- });
+ const states=inside.slice(inside.indexOf(attacks[0])).map((h,i,list)=>({notes:h.notes,length:(list[i+1]?.t??to)-h.t})).filter(h=>h.notes.length);
+ // Les doigts n'arrivent pas ensemble : un état de passage trop bref n'est pas un accord joué.
+ const steady=states.filter(h=>h.length>=50);let best=null;
+ for(const h of steady.length?steady:states)for(const notes of [h.notes,low<h.notes[0]?[low,...h.notes]:null]){
+  if(!notes)continue;
+  const g=grade(notes),errors=g.missing.length+g.extra.length+(g.bassWrong?1:0);
+  // Juste : la version la plus riche. Faux : ce qui a été tenu le plus longtemps.
+  const score=(g.ok?1e9-1e5*(g.aim?.length||0):-errors)+h.length;
+  if(!best||score>best.score)best={...g,score,notes};
+ }
  return {...best,played:true,at:attacks[0].t};
 }

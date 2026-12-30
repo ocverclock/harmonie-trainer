@@ -274,6 +274,6 @@ Copier ce bloc **à chaque jalon significatif** et le compléter avec des élém
 
 ### 2026-12-30 — Mineur, accord joué nommé, « Je fais quoi ? » (branche `claude/ii-v-i-mineur`)
 - Contrôle de publication réparé et fusionné : il compare les fichiers en ligne à ceux du commit.
-- II–V–I mineur, nom de l'accord joué après une erreur, aide par onglet, clavier de trois octaves.
+- II–V–I mineur, nom de l'accord joué après une erreur, aide par onglet, clavier de trois octaves, correcteur tolérant (aussi dans « Piano en direct »).
 - Vérifié : `npm test` et les 10 scripts Chromium, piano simulé. **Non vérifié** : au piano réel.
 - Validation demandée : fusion dans `main`.

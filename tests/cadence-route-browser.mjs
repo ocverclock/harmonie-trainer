@@ -33,6 +33,8 @@ async function slow(name,viewport){
  assert.equal(await t.page.locator('#wheel [data-key=C]').getAttribute("data-s"),"once");
  await t.chord(36,52,58,62);assert.match(await t.text("#feedback"),/Il manque E♭ \(♭3\)\. En trop : E \(3\)/);assert.equal(await t.text("#played"),"Tu joues C9 sans quinte.");await t.shot("voyager");await t.release(36,52,58,62);
  assert.equal(await t.page.locator('#wheel [data-key="B♭"]').getAttribute("data-s"),"weak");
+ await t.chord(36,51,55,58);assert.match(await t.text("#feedback"),/^Juste\. Tu joues Cm7\. Pour l’enrichir : D \(9\)\.$/);await t.shot("tolerance");await t.release(36,51,55,58);
+ assert.equal(await t.text("#symbol"),"F9");
  assert.equal(await t.page.locator(".key.white").count(),22,"trois octaves");
  await t.page.locator("#help").click();assert.equal(await t.text("#helpTitle"),"Voyager");assert.equal(await t.page.locator("#helpTabs button").count(),5);await t.shot("aide");
  await t.send(0xb0,67,127);await t.send(0xb0,67,0);assert.equal(await t.page.locator("#helpBox").isVisible(),false,"la pédale ferme l'aide");
@@ -58,13 +60,13 @@ async function groove(){
  await page.evaluate(()=>{window.sent.length=0});await t.send(0xb0,67,127);await t.send(0xb0,67,0);
  await page.waitForFunction(()=>window.sent.some(m=>m[0][0]===0x99),null,{timeout:5000});
  await page.evaluate(lag=>{
-  const first=window.sent.find(m=>m[0][0]===0x99)[1],beat=300,C=[[38,53,57,60,64],[43,53,57,59,62],[36,52,55,59,62],[36,51,55,58,62],[41,51,55,57,60],[34,50,53,57,60],[34,49,53,56,60],[39,49,53,55,58],[32,48,51,55,59]];
+  const first=window.sent.find(m=>m[0][0]===0x99)[1],beat=300,C=[[38,53,57,60,64],[43,53,57,59,62],[36,52,55,59,62],[36,51,55,58,62],[41,51,55,57,60],[34,50,53,57],[34,49,53,56,60],[39,49,53,55,58],[32,48,51,54]];
   let bar=1;C.forEach((c,i)=>{playAt(first+bar*4*beat+lag,c,700);bar+=i%3===2?2:1});
  },LAG);
  await page.waitForFunction(()=>document.querySelectorAll("#steps .done").length===1);await t.shot("en-jeu");
  await page.waitForFunction(()=>!document.getElementById("report").hidden,null,{timeout:25000});
- assert.match(await t.text("#report"),/8 accords justes sur 9 à 200/);assert.match(await t.text("#report"),/A♭ : /);assert.match(await t.text("#report"),/bien sur le temps/);
- assert.equal(await page.locator('#wheel [data-key="B♭"]').getAttribute("data-s"),"once");
+ assert.match(await t.text("#report"),/8 accords justes sur 9 à 200/);assert.match(await t.text("#report"),/A♭maj9, tu as joué A♭7\. Il manque G \(7\) ou F \(6\)\. En trop : G♭ \(♭7\)/);assert.match(await t.text("#report"),/1 accord joué sans toutes les couleurs/);assert.equal(await page.locator('#wheel [data-key=C]').getAttribute("data-s"),"once");assert.match(await t.text("#report"),/bien sur le temps/);
+ assert.equal(await page.locator('#wheel [data-key="B♭"]').getAttribute("data-s"),"new","comptée dans l'étape plus simple");
  assert.equal(await page.evaluate(()=>window.sent.filter(m=>m[0][0]===0x91).length),0,"pas de basse quand l'élève la joue");
  await t.shot("bilan");await t.end();
 }

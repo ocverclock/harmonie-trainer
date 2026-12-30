@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {LEVELS,chordAt,gradeVoicing,exampleCadence,keySeries,CHAIN,FIFTHS,keysOf,toMajor} from "../src/voicing-families.js";
+import {LEVELS,chordAt,gradeVoicing,exampleCadence,keySeries,CHAIN,FIFTHS,keysOf,toMajor,creditedLevel} from "../src/voicing-families.js";
 import {describePlayed} from "../src/chord-name.js";
 import {createRouteStore} from "../src/route-store.js";
 import {measureOffset,judgeWindow} from "../src/timing.js";
@@ -23,12 +23,12 @@ test("une couleur plus riche est acceptée, une fausse note non",()=>{
  assert.ok(gradeVoicing(g7,[43,59,65,69]).ok);assert.ok(gradeVoicing(g7,[43,59,64,65]).ok);
  assert.deepEqual(gradeVoicing(g7,[43,60,65]).extra,[60]);
  const dm=chordAt("nine","C",0);assert.ok(gradeVoicing(dm,[38,53,60,64]).ok);
- assert.match(gradeVoicing(dm,[38,53,57,60]).message,/Il manque E \(9\)/);
+ const bare=gradeVoicing(dm,[38,53,57,60]);assert.ok(bare.ok&&!bare.complete);assert.match(bare.tip,/E \(9\)/);assert.equal(bare.message,"");
 });
 test("fondamentale : la plus grave, ou laissée à la basse",()=>{
  const dm=chordAt("guide","C",0);
- assert.ok(gradeVoicing(dm,[53,60,62]).bassWrong);assert.match(gradeVoicing(dm,[53,60]).message,/D \(1\)/);
- assert.match(gradeVoicing(chordAt("rootless","C",0),[38,53,57,60,64]).message,/La basse joue déjà D/);
+ assert.ok(gradeVoicing(dm,[53,60,62]).ok,"renversement");assert.ok(gradeVoicing(dm,[40,50,53,60]).bassWrong,"E à la basse");assert.match(gradeVoicing(dm,[53,60]).message,/D \(1\)/);
+ const both=gradeVoicing(chordAt("rootless","C",0),[38,53,57,60,64]);assert.ok(both.ok&&!both.complete);assert.match(both.tip,/La basse joue déjà D/);
 });
 test("chaîne : chaque I devient le II suivant dans chaque série de six",()=>{
  for(const start of [0,6])for(let i=start;i<start+5;i++)assert.equal(chordAt("four",CHAIN[i+1],0).rootPc,chordAt("four",CHAIN[i],2).rootPc);
@@ -72,9 +72,9 @@ test("mineur : couleurs usuelles acceptées, notes du majeur refusées",()=>{
  assert.deepEqual([0,1,2].map(i=>at("nine",i).symbol),["Dm7♭5","G7♭9","Cm6/9"]);assert.equal(at("rootless",1).roman,"V7♭9♭13");
  for(const last of [57,58,59])assert.ok(ok("four",2,[36,51,55,last]),"6, ♭7 ou 7 sur le I");
  assert.match(gradeVoicing(at("four",2),[36,51,55]).message,/A \(6\) ou B \(7\) ou B♭ \(♭7\)/);
- assert.match(gradeVoicing(at("four",0),[38,53,57,60]).message,/Il manque A♭ \(♭5\)\. En trop : A \(5\)/);
- assert.equal(ok("nine",1,[43,53,57,59,62]),false);assert.ok(ok("nine",1,[43,53,56,59,63]));
- assert.ok(ok("rootless",0,[53,56,60,62]));assert.equal(ok("rootless",1,[43,53,56,59,63]),false);
+ assert.match(gradeVoicing(at("four",0),[38,53,57,60]).message,/En trop : A \(5\)/);
+ assert.ok(ok("nine",1,[43,53,57,59,62]));assert.equal(ok("nine",1,[43,53,59,64]),false);assert.ok(ok("nine",1,[43,53,56,59,63]));
+ assert.ok(ok("rootless",0,[53,56,60,62]));assert.ok(ok("rootless",1,[53,56,59,63]));
  assert.deepEqual(keySeries("chain",3,"Cm"),["Cm","B♭m","G♯m"]);assert.equal(toMajor("G♯m"),"A♭");
  assert.deepEqual(keySeries("weak",1,"Cm",{weakness:k=>k==="F♯m"?3:0}),["F♯m"]);
  const bass=buildTimeline({keys:["Cm"],level:"rootless",tempo:120,bass:true}).events.filter(e=>e.kind==="bass").map(e=>e.note%12);
@@ -87,4 +87,24 @@ test("nommer ce qui est joué",()=>{
  assert.equal(describePlayed([38,53],"C"),"Tu joues D et F (tierce mineure)");assert.equal(describePlayed([38,50],"C"),"Tu joues D seul");
  assert.equal(describePlayed([53,57,60,64],"C",{bass:2,root:2}),"Avec la basse D, cela donne Dm9");
  assert.equal(describePlayed([60,61,62],"C"),"Tu joues C D♭ D : pas un accord courant");
+});
+test("tolérance : la tierce et la septième font l'accord, le reste est un conseil",()=>{
+ const g=(l,k,i,n,o)=>gradeVoicing(chordAt(l,k,i),n,o);
+ assert.ok(g("guide","C",0,[38,53,57,60,64]).complete,"neuvième ajoutée");assert.ok(g("nine","C",2,[36,52,57]).ok,"C6 sur le I");
+ assert.ok(g("nine","C",1,[43,53,56,59]).ok,"G7♭9 en majeur");assert.equal(g("nine","C",1,[43,59,62]).ok,false,"septième absente");
+ assert.equal(g("nine","C",0,[38,54,60]).ok,false,"tierce majeure sur le II");
+ assert.equal(g("nine","C",0,[53,57,60,64]).ok,false,"à ton rythme, la fondamentale reste demandée");
+ assert.ok(g("nine","C",0,[53,57,60,64],{relaxed:true}).ok);assert.equal(g("nine","C",0,[40,53,57,60],{relaxed:true}).ok,false,"mauvaise basse");
+ assert.equal(creditedLevel("nine","C",[[38,53,57,60,64],[43,53,57,59],[36,52,59,62]]),"nine");
+ assert.equal(creditedLevel("nine","C",[[38,53,57,60],[43,53,59,62],[36,52,55,59]]),"four");
+ assert.equal(creditedLevel("nine","C",[[38,53,60],[43,53,57,59],[36,52,59]]),"guide");
+ assert.equal(creditedLevel("rootless","C",[[53,57,60],[53,59],[52,59]]),null);
+});
+test("en rythme : un état de passage ne masque pas une fausse note",()=>{
+ const chord=chordAt("nine","C",0),grade=n=>gradeVoicing(chord,n,{relaxed:true});
+ const seq=list=>list.map(([t,notes],i)=>({t,notes,added:notes.filter(n=>!(list[i-1]?.[1]||[]).includes(n))}));
+ const wrong=judgeWindow(seq([[0,[38]],[3,[38,53]],[6,[38,53,60]],[12,[38,53,60,61]],[700,[]]]),-300,1700,grade);
+ assert.equal(wrong.ok,false);assert.deepEqual(wrong.notes,[38,53,60,61]);
+ assert.ok(judgeWindow(seq([[0,[38]],[20,[38,53]],[40,[38,53,60]],[60,[38,53,60,64]],[90,[]]]),-300,1700,grade).ok,"accord bref");
+ assert.ok(judgeWindow(seq([[0,[38,53,60]],[300,[38,53,60,64]],[500,[]]]),-300,1700,grade).complete);
 });

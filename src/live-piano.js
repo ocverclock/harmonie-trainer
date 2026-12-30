@@ -1,6 +1,7 @@
 import {midiSession,linkText} from "./midi-session.js?v=2";
 import {createPedalPanel} from "./pedal-panel.js?v=2";
-import {nameChord,romanOf,cadence,correct,noteInKey,pitchOf,INTERVALS,MAJOR_KEYS,MINOR_KEYS,describePlayed} from "./chord-name.js?v=2";
+import {nameChord,romanOf,cadence,noteInKey,pitchOf,INTERVALS,MAJOR_KEYS,MINOR_KEYS,describePlayed} from "./chord-name.js?v=2";
+import {chordAt,gradeVoicing} from "./voicing-families.js?v=2";
 import {createKeyboard} from "./live-keyboard.js?v=2";
 
 const $=id=>document.getElementById(id),STORE="harmonie-piano-live-v1";
@@ -54,7 +55,8 @@ function act(list){
  if(!list.length){if(checked){if(checked.ok)next();else{checked=null;touched.clear();recent=[]}}return render()}
  if(checked?.ok){if(same(list,checked.notes))return;const kept=[...touched];next();kept.forEach(n=>touched.add(n))}
  const target=cadence(state.tonic,state.keyMode)[step];
- checked={...correct(target,list),notes:list,target};
+ const family=chordAt("four",state.tonic+(state.keyMode==="minor"?"m":""),step);
+ checked={...gradeVoicing(family,list),notes:list,target,tones:family.tones};
  if(checked.ok)done[step]=true;
  render();
 }
@@ -92,14 +94,13 @@ function render(){
   list($("steps"),chords.map((c,i)=>[c.symbol,romanOf(c,tonic).text,{current:i===step,done:done[i]}]));
   if(checked){
    info=target.tones;feedback.dataset.ok=checked.ok;
-   const missing=checked.missing.map(t=>t.name+" ("+t.degree+")"),extra=checked.extra.map(n=>noteInKey(n,tonic));
-   feedback.textContent=checked.ok?"Juste. Renversement et octaves libres.":[describePlayed([...checked.marks].filter(([,s])=>s!=="missing").map(([m])=>m),tonic,{root:pitchOf(target.root)}),missing.length?"Il manque "+missing.join(", "):"",extra.length?"En trop : "+[...new Set(extra)].join(", "):""].filter(Boolean).join(". ")+".";
+   feedback.textContent=checked.ok?("Juste. "+checked.tip).trim():[describePlayed([...checked.marks].filter(([,s])=>s!=="missing").map(([m])=>m),tonic,{root:pitchOf(target.root)})+". "+checked.message].join("");
    now=checked.ok?(step<2?"Relâche les touches : accord suivant.":"Cadence terminée. Relâche les touches pour recommencer."):"Corrige l’accord, puis appuie de nouveau.";
   }else if(praise){feedback.dataset.ok=true;feedback.textContent=praise}
   if(!checked)now=played.length?"Garde l’accord enfoncé et appuie à gauche pour valider.":"Plaque l’accord et garde les touches enfoncées.";
  }
  list($("tones"),info.map(t=>[t.name,t.degree]));
- const byPitch=new Map(info.map(t=>[t.pc,t]));
+ const byPitch=new Map((checked?.tones||info).map(t=>[t.pc,t]));
  const label=(n,mark)=>{const t=byPitch.get(n%12);marks.set(n,{state:mark,name:t?t.name:noteInKey(n,tonic),degree:t?t.degree:""})};
  if(checked)for(const [n,mark] of checked.marks)label(n,mark);else played.forEach(n=>label(n,"held"));
  keyboard.show(marks);

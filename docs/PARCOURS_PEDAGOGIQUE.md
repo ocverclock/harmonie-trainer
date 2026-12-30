@@ -80,11 +80,11 @@ Les identifiants des 89 exercices et la progression enregistrée sont conservés
 
 ## Première tranche : ce qui est codé
 - Cinq temps : Comprendre, Poser (modèle affiché), Enchaîner (sans modèle), Voyager (3, 6 ou 12 tonalités), Jouer en rythme.
-- Quatre richesses : 3-7, 3-5-7, avec 9, sans fondamentale. Une couleur juste mais plus riche que demandé n'est jamais comptée fausse.
+- Quatre richesses : 3-7, 3-5-7, avec 9, sans fondamentale. **Tolérance (demande de l'utilisateur)** : tierce et septième suffisent, une couleur oubliée ou ajoutée est un conseil, jamais une faute. En rythme, la fondamentale peut aussi manquer. Une cadence juste mais plus simple colore la roue de l'étape réellement jouée.
 - Ordres : le I devient le II, cycle des quintes, au hasard, mes points faibles.
 - En rythme, on peut anticiper d'un demi-temps, lâcher la basse ou corriger une note dans la mesure.
 - Différence avec la proposition : dans « Enchaîner », la correction vient à chaque accord ; celle de fin de cadence reste dans « Mes voicings ».
-- **Mineur** : IIm7♭5, V7♭9 (puis ♭9♭13), Im6/9. Sur le I, 6, 7 et ♭7 se valent ; sur le V, ♭9, ♯9, ♯11 et ♭13 sont admis, 9 et 13 naturelles non ; doubler la fondamentale du II est normal.
+- **Mineur** : IIm7♭5, V7♭9 (puis ♭9♭13), Im6/9. Sur le I, 6, 7 et ♭7 se valent ; sur le V, seule la 13 naturelle est refusée (elle contredit la tierce mineure du I) ; doubler la fondamentale du II est normal.
 - Après une validation fausse, l'écran nomme l'accord réellement joué (« Tu joues C9 »), aussi dans « Piano en direct » et dans le bilan en rythme.
 - « Je fais quoi ? » explique l'onglet et compare les cinq ; une phrase reste visible en permanence. Raison : l'utilisateur n'avait pas compris seul que Voyager sert à changer de tonalité sans tempo.
 - Clavier limité à trois octaves (C2–C5) sur cet écran, agrandi seulement si l'on joue plus loin. L'utilisateur travaille **en portrait**.

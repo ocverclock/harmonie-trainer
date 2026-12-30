@@ -19,45 +19,52 @@ export const LEVELS=[
 ];
 export const levelOf=id=>LEVELS.find(l=>l.id===id)||LEVELS[0];
 // Toutes les notes admises sur II, V et I.
-const COLORS={major:["1 ♭3 5 ♭7 9 11","1 3 5 ♭7 9 13","1 3 5 7 9 13"],minor:["1 ♭3 ♭5 ♭7 9 11 ♭13","1 3 5 ♭7 ♭9 ♯9 ♯11 ♭13","1 ♭3 5 6 7 ♭7 9 11"]};
+const COLORS={major:["1 ♭3 5 ♭7 9 11 13","1 3 5 ♭7 9 13 ♭9 ♯9 ♯11 ♭13","1 3 5 7 9 6 ♯11"],minor:["1 ♭3 ♭5 ♭7 9 11 ♭13","1 3 5 ♭7 ♭9 9 ♯9 ♯11 ♭13","1 ♭3 5 6 7 ♭7 9 11"]};
 
 export function chordAt(levelId,key,index){
  const level=levelOf(levelId),mode=isMinor(key)?"minor":"major",data=level[mode];
  const root=noteInKey(pitchOf(key)+[2,7,0][index],key),suffix=data.symbols[index],rootless=level.bass!=="toi";
  const tones=buildTones(root,COLORS[mode][index]),pick=text=>text.split(" ").map(d=>tones.find(t=>t.degree===d));
- // Sur le Im, la sixte, la septième majeure et la septième mineure se valent.
- const need=pick(data.need[index]).map(t=>t.degree==="6"?{...t,or:pick("7 ♭7")}:t);
- return {key,index,root,rootPc:pitchOf(root),symbol:root+suffix,roman:romanOf({root,suffix},key).text,tones,need,rootless,
+ // Sur le I, sixte et septième se valent (en mineur, septième majeure ou mineure).
+ const swap=t=>index<2?t:t.degree==="6"?{...t,or:pick("7 ♭7")}:t.degree==="7"?{...t,or:pick("6")}:t;
+ const need=pick(data.need[index]).map(swap),core=pick(LEVELS[0][mode].need[index]).map(swap);
+ return {key,index,root,rootPc:pitchOf(root),symbol:root+suffix,roman:romanOf({root,suffix},key).text,tones,core,need,rootless,
   rootFree:!rootless||mode==="minor"&&index===0, // m7♭5 : doubler la fondamentale est la disposition usuelle
   right:pick((data.right||data.need)[index])};
 }
 // Degré d'une note étrangère à l'accord, pour la comparer à celle attendue.
 const FOREIGN=["1","♭9","9","♭3","3","11","♭5","5","♭13","13","♭7","7"];
-// Une couleur juste mais plus riche que demandé n'est jamais comptée fausse.
-export function gradeVoicing(chord,midis){
+// Tierce et septième font l'accord : elles seules sont exigées. Une couleur absente ou ajoutée n'est jamais une faute,
+// seulement un conseil. relaxed (jeu en rythme) : la fondamentale peut aussi manquer.
+const has=(played,t)=>played.has(t.pc)||t.or?.some(o=>played.has(o.pc));
+const tell=t=>t.name+" ("+t.degree+")"+(t.or||[]).map(o=>" ou "+o.name+" ("+o.degree+")").join("");
+export function gradeVoicing(chord,midis,{relaxed=false}={}){
  const notes=[...new Set(midis)].sort((a,b)=>a-b),marks=new Map(),byPitch=new Map(chord.tones.map(t=>[t.pc,t]));
- const played=new Set(notes.map(mod)),messages=[];
- const extra=[];
- for(const m of notes){
-  const good=byPitch.has(mod(m))&&(chord.rootFree||mod(m)!==chord.rootPc);
-  marks.set(m,good?"correct":"extra");if(!good)extra.push(m);
- }
- const missing=chord.need.filter(t=>!played.has(t.pc)&&!t.or?.some(o=>played.has(o.pc)));
- const right=notes.length?notes.reduce((a,b)=>a+b,0)/notes.length:60;
- for(const t of missing)marks.set(Math.round((right-t.pc)/12)*12+t.pc,"missing");
- let bassWrong=false;
+ const played=new Set(notes.map(mod)),messages=[],tips=[],extra=notes.filter(m=>!byPitch.has(mod(m)));
+ for(const m of notes)marks.set(m,byPitch.has(mod(m))?"correct":"extra");
+ const missing=chord.core.filter(t=>!has(played,t)),aim=chord.need.filter(t=>!has(played,t)&&!missing.some(m=>m.pc===t.pc));
+ const center=notes.length?notes.reduce((a,b)=>a+b,0)/notes.length:60;
+ for(const t of missing)marks.set(Math.round((center-t.pc)/12)*12+t.pc,"missing");
+ const rootPlayed=played.has(chord.rootPc);let bassWrong=false;
  if(!chord.rootless){
-  const root=chord.tones[0];
-  if(!played.has(chord.rootPc)){missing.unshift(root);let m=36+chord.rootPc;while(notes.length&&m>notes[0]&&m-12>=21)m-=12;marks.set(m,"missing")}
-  else if(notes.length&&mod(notes[0])!==chord.rootPc)bassWrong=true;
+  const low=notes.length?byPitch.get(mod(notes[0]))?.degree.replace(/[♭♯]/g,""):"",chordTone=["1","3","5","7"].includes(low);
+  if(!rootPlayed&&!relaxed){missing.unshift(chord.tones[0]);let m=36+chord.rootPc;while(notes.length&&m>notes[0]&&m-12>=21)m-=12;marks.set(m,"missing")}
+  else if(notes.length&&!chordTone&&(rootPlayed||notes[0]<48))bassWrong=true; // une autre basse change l'accord
+  else if(rootPlayed&&low!=="1")tips.push("Renversement accepté, "+chord.root+" à la basse pose mieux l’accord");
  }
- if(missing.length)messages.push("Il manque "+missing.map(t=>t.name+" ("+t.degree+")"+(t.or?t.or.map(o=>" ou "+o.name+" ("+o.degree+")").join(""):"")).join(", "));
- const rootExtra=!chord.rootFree&&extra.some(m=>mod(m)===chord.rootPc);
- const others=[...new Set(extra.filter(m=>!(rootExtra&&mod(m)===chord.rootPc)).map(m=>noteInKey(m,chord.key)+" ("+FOREIGN[mod(m-chord.rootPc)]+")"))];
- if(others.length)messages.push("En trop : "+others.join(", "));
- if(rootExtra)messages.push("La basse joue déjà "+chord.root+", laisse-la-lui");
+ const doubled=!chord.rootFree&&rootPlayed;
+ if(doubled)tips.push("La basse joue déjà "+chord.root+", tu peux l’enlever");
+ if(aim.length)tips.push("Pour l’enrichir : "+aim.map(tell).join(", "));
+ if(missing.length)messages.push("Il manque "+missing.map(tell).join(", "));
+ if(extra.length)messages.push("En trop : "+[...new Set(extra.map(m=>noteInKey(m,chord.key)+" ("+FOREIGN[mod(m-chord.rootPc)]+")"))].join(", "));
  if(bassWrong)messages.push(chord.root+" doit être la note la plus grave");
- return {ok:!missing.length&&!extra.length&&!bassWrong,marks,missing,extra,bassWrong,message:messages.join(". ")+(messages.length?".":"")};
+ const end=list=>list.join(". ")+(list.length?".":""),ok=!missing.length&&!extra.length&&!bassWrong;
+ return {ok,complete:ok&&!aim.length&&!doubled,marks,missing,extra,aim,bassWrong,message:end(messages),tip:ok?end(tips):""};
+}
+// Une cadence juste mais plus simple que l'étape compte pour l'étape réellement jouée.
+export function creditedLevel(levelId,key,three){
+ const tries=levelOf(levelId).bass==="toi"?[...new Set([levelId,"four","guide"])].filter(id=>LEVELS.findIndex(l=>l.id===id)<=LEVELS.findIndex(l=>l.id===levelId)):[levelId];
+ return tries.find(id=>three.every((notes,i)=>gradeVoicing(chordAt(id,key,i),notes,{relaxed:true}).complete))||null;
 }
 // Exemple jouable : fondamentale à gauche, main droite au plus près de l'accord précédent.
 export function exampleCadence(levelId,key){
