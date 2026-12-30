@@ -28,5 +28,5 @@ input[type=checkbox]{width:24px;height:24px;accent-color:#f2c14e;flex:none}input
 #report ul{margin:8px 0;padding:0;list-style:none}#report li{padding:5px 0;border-top:1px solid var(--line)}
 dialog{border:0;border-radius:18px;background:#14454e;color:var(--ink);max-width:min(520px,92vw);padding:22px 24px}dialog::backdrop{background:#000a}dialog h2{margin:0 0 8px}
 @media(max-width:1000px){.route main{grid-template-columns:minmax(170px,220px) minmax(0,1fr)}.route aside{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;align-items:start}}
-@media(max-width:600px){.route main{grid-template-columns:minmax(0,1fr)}#wheel svg{max-width:210px}.route .modes button{padding:8px 9px;font-size:15px}.route #board{position:sticky;bottom:0}.route .live-keyboard{height:130px}}
+@media(max-width:600px){.route main{grid-template-columns:minmax(0,1fr)}#wheel svg{max-width:210px}.route .modes button{padding:8px 9px;font-size:15px}.route .live-keyboard{height:130px}}
 @media(max-height:820px) and (min-width:1001px){#wheel svg{max-width:190px}.route .pedals{width:120px}.route .pedal-panel{padding:10px 16px 6px}.route .pedal-panel h2{margin-bottom:4px}.route .pedal-panel .now{min-height:2.9em;margin:2px 0 6px}}

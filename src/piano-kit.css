@@ -15,6 +15,8 @@
 .live-keyboard .key.black .tag{bottom:6px}.live-keyboard .tag b,.tag i{display:block;font-style:normal}.live-keyboard .tag i{font-size:13px}
 .live-keyboard .key:not([data-state=""]) .tag{display:block}.live-keyboard .key:not([data-state=""]){z-index:1}.live-keyboard .key.black:not([data-state=""]){z-index:4}
 .live-keyboard .octave{position:absolute;left:0;right:0;bottom:5px;font-size:12px;color:#7b7869;text-align:center}.live-keyboard .key:not([data-state=""]) .octave{display:none}
+.live-keyboard .key[data-next=true]{outline:4px dashed var(--miss);outline-offset:-5px}
+.board-note{margin:0 0 6px;min-height:1.4em;font-size:15px;line-height:1.4;color:#d5e6e8}
 .live-keyboard .key[data-state=voice]{--c:var(--voice)}
 .live-keyboard .key[data-ghost=true]::after{content:"";position:absolute;left:50%;bottom:54px;width:18px;height:18px;margin-left:-9px;border:3px dashed #5c6b70;border-radius:50%;z-index:3}
 .live-keyboard .key.black[data-ghost=true]{z-index:3}.live-keyboard .key.black[data-ghost=true]::after{bottom:48px;width:15px;height:15px;margin-left:-7.5px;border-color:#dfe8ea}

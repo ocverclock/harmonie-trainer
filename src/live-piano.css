@@ -22,8 +22,13 @@ h1{margin:0;font-size:clamp(52px,10vw,112px);line-height:1.08;font-weight:750;le
 #tones{display:flex;flex-wrap:wrap;gap:8px 22px;list-style:none;margin:10px 0 0;padding:0;min-height:58px}
 #tones b{display:block;font-size:24px;line-height:1.2}#tones span{color:var(--soft)}
 #feedback{margin:10px 0 0;font-size:19px;min-height:1.45em}#feedback[data-ok=true]{color:#7be8ae}#feedback[data-ok=false]{color:#ffb3ad}
-#board{padding:8px clamp(6px,1.5vw,20px) max(16px,env(safe-area-inset-bottom))}
+/* Le clavier reste visible, au-dessus de la barre de navigation d'Android (48 px) : elle peut couvrir la page sans que le navigateur l'annonce. */
+#board{padding:6px clamp(6px,1.5vw,20px) max(16px,env(safe-area-inset-bottom))}
+@media(any-pointer:coarse){#board{padding-bottom:max(60px,calc(env(safe-area-inset-bottom) + 12px))}}
+@media(min-height:560px){#board{position:sticky;bottom:0;z-index:5}}
 #legend{display:flex;flex-wrap:wrap;gap:4px 20px;margin:0 0 8px;font-size:14px;color:var(--soft)}
 #legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:7px;vertical-align:-1px;background:var(--c)}
 [hidden]{display:none!important}
 @media(max-width:760px){main{grid-template-columns:minmax(0,1fr);align-items:start}#connect{margin-left:0}}
+/* Paysage sur tablette : tout ce qui se lit en jouant tient au-dessus du clavier. */
+@media(max-height:820px) and (min-width:1001px){body header{padding-block:6px}body #goal{flex-basis:250px}body #goal p{font-size:14px}body :is(#stage,main) h1{font-size:54px;min-height:0}body #roman{font-size:20px;min-height:0}body #steps{margin-bottom:6px}body #lead{display:none}body main{align-items:start}body .pedals{width:120px}body .pedal-panel{padding:10px 16px 6px}body .pedal-panel .now{min-height:0;margin:2px 0 6px}body #tones{margin-top:4px;min-height:0}body #tones b{font-size:20px}body :is(#played,#feedback){margin-top:4px}body #played{font-size:20px}body #feedback{font-size:17px}body .live-keyboard{height:150px}}

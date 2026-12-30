@@ -1,6 +1,6 @@
 import {midiSession,linkText} from "./midi-session.js?v=2";
 import {createPedalPanel} from "./pedal-panel.js?v=2";
-import {createKeyboard} from "./live-keyboard.js?v=3";
+import {createKeyboard,keep,withNext} from "./live-keyboard.js?v=4";
 import {SUFFIXES,noteInKey,pitchOf,describePlayed} from "./chord-name.js?v=3";
 import {familyChord,gradeVoicing,nameOn,leadVoices,isMinor,keysOf,toMajor,toMinor} from "./voicing-families.js?v=3";
 import {createRouteStore} from "./route-store.js";
@@ -27,11 +27,12 @@ const set=values=>{Object.assign(S,values);store.settings={...S};store.save()};
 
 let key=store.grid.key,items=[],examples=[],at=0,checked=null,praise="",recent=[],marks={};
 let cursor={bar:0,slot:0},last=null,run=null,report=null,error="",notice="";
+let kept=null; // dernier accord validé ou écrit, affiché jusqu'à la prochaine touche
 const touched=new Set(),notes=()=>[...new Set([...session.held,...touched])].sort((a,b)=>a-b);
 const rootless=()=>S.bass==="band";
 const said=(chord,list)=>describePlayed(list,chord.key,{root:chord.rootPc,bass:chord.rootless?chord.rootPc:null});
 
-function load(){items=expandGrid(store.grid,{key,rootless:rootless()});examples=leadVoices(items.map(i=>i.chord));at=0;checked=null;marks={};touched.clear();recent=[]}
+function load(){items=expandGrid(store.grid,{key,rootless:rootless()});examples=leadVoices(items.map(i=>i.chord));at=0;checked=null;kept=null;marks={};touched.clear();recent=[]}
 function restart(){player.stop();run=null;report=null;error="";praise="";last=null;keyboard.reset();load();render()}
 function setMode(mode){set({mode});key=store.grid.key;cursor={bar:store.grid.bars.length,slot:0};notice="";restart()}
 const mark=(item,state)=>item.cells.forEach(c=>{marks[c]=state});
@@ -42,26 +43,30 @@ function write(chord,options=[]){
  last={from,options};notice=store.save()?"":"Enregistrement impossible sur cet appareil.";touched.clear();recent=[];load();render();
 }
 function reread(chord){ // corrige l'accord qui vient d'être écrit, sans bouger le curseur
- const {bar,slot}=last.from;store.grid.bars[bar][slot]={p:chord.p,s:chord.s};store.save();load();render();
+ const {bar,slot}=last.from;const midis=kept?.midis;store.grid.bars[bar][slot]={p:chord.p,s:chord.s};store.save();load();if(midis)keepWritten(midis,chord);render();
+}
+function keepWritten(midis,option){
+ const chord=option&&familyChord(option.p,option.s,store.grid.key);
+ kept={midis,marks:name(chord,midis.map(n=>[n,"held"])),caption:chord?chord.symbol+", que tu viens d’écrire.":"Accord non reconnu, que tu viens de jouer."};
 }
 function writePlayed(list){
  const options=readings(list,store.grid.key);
- if(options.length)write(options[0],options);else{notice="Accord non reconnu. Joue au moins fondamentale, tierce et septième, ou choisis-le à l’écran.";last=null;render()}
+ if(options.length){write(options[0],options);keepWritten(list,options[0]);render()}else{keepWritten(list,null);notice="Accord non reconnu. Joue au moins fondamentale, tierce et septième, ou choisis-le à l’écran.";last=null;render()}
 }
 
 // ---- À ton rythme
 function advance(){
- const done=items[at];mark(done,checked.ok&&marks[done.cells[0]]!=="bad"?"ok":"bad");praise=checked.chord.symbol+" juste.";checked=null;touched.clear();recent=[];
- if(at<items.length-1){at++;return}
+ const done=items[at],{chord,tip}=checked,just={marks:keep(name(chord,[...checked.marks])),caption:chord.symbol+", que tu viens de jouer."};mark(done,checked.ok&&marks[done.cells[0]]!=="bad"?"ok":"bad");praise=(chord.symbol+" juste. "+tip).trim();checked=null;touched.clear();recent=[];
+ if(at<items.length-1){at++;kept=just;return}
  const wrong=Object.values(marks).includes("bad");key=keyFrom(key,MOVES[S.move][1]);load();
- praise=(wrong?"Tour terminé":"Tour sans faute")+(S.move==="same"?".":", on continue en "+key+".");
+ praise=(wrong?"Tour terminé":"Tour sans faute")+(S.move==="same"?".":", on continue en "+key+".");kept=just;
 }
 function act(list){
  if(S.mode==="write")return list.length?writePlayed(list):undefined;
  if(!items.length)return;
  if(!list.length){if(checked?.ok)advance();else if(checked){checked=null;touched.clear();recent=[]}return render()}
- if(checked?.ok){if(checked.notes.join()===list.join())return;const keep=[...touched];advance();keep.forEach(n=>touched.add(n))}
- const chord=items[at].chord;praise="";
+ if(checked?.ok){if(checked.notes.join()===list.join())return;const same=[...touched];advance();same.forEach(n=>touched.add(n))}
+ const chord=items[at].chord;praise="";kept=null;
  checked={...gradeVoicing(chord,list,{relaxed:true}),notes:list,chord};if(!checked.ok)mark(items[at],"bad");
  render();
 }
@@ -69,7 +74,7 @@ session.subscribe({
  onNotes(list,added,time,fresh){
   if(cal.active){if(added)cal.hit(time);return}
   if(run){if(S.check)run.history.push({t:time-run.start-run.offset,notes:list,added:fresh});return paintKeys()}
-  if(added){recent=notes();praise="";notice="";if(checked&&!checked.ok)checked=null}
+  if(added){recent=notes();praise="";notice="";kept=null;if(checked&&!checked.ok)checked=null}
   if(!list.length&&checked?.ok)advance();
   render();
  },
@@ -86,7 +91,7 @@ async function toggleLoop(){
  if(run)return finish(run);
  if(!items.length)return;
  if(output()==="midi"&&session.link!=="connected"){error="Connecte le piano pour utiliser ses sons.";return render()}
- error="";report=null;
+ error="";report=null;kept=null;
  const beats=store.grid.bars.length*4,tempo=store.grid.tempo,tours=Number(S.tours)||Math.ceil(45*tempo/beats),list=[];let k=key; // « sans fin » : 45 minutes préparées
  for(let c=0;c<tours;c++){expandGrid(store.grid,{key:k,rootless:rootless()}).forEach((item,i)=>list.push({...item,tour:c,first:i===0}));k=keyFrom(k,MOVES[S.move][1])}
  const line=swingTimeline(list,{tempo,bass:rootless()}),offset=route.timing[output()]?.offset||0;
@@ -127,20 +132,24 @@ function finish(mine){
 }
 
 // ---- Affichage
-const keyboard=createKeyboard($("keyboard"),{base:[36,72],onKey(n){
+const keyboard=createKeyboard($("keyboard"),{base:[36,72],captioned:true,onKey(n){
  if(run||S.mode==="loop")return;
- if(touched.has(n))touched.delete(n);else{touched.add(n);praise="";notice="";if(checked&&!checked.ok)checked=null}
+ if(touched.has(n))touched.delete(n);else{touched.add(n);praise="";notice="";kept=null;if(checked&&!checked.ok)checked=null}
  recent=notes();render();
 }});
 const panel=createPedalPanel($("pedal"),session,{showConnect:false,offlineHint:"Sans piano : touche les notes à l’écran, puis le bouton.",
  onAction:()=>act(checked?[]:notes().length?notes():recent)});
 const el=(tag,text,props={})=>Object.assign(document.createElement(tag),{textContent:text,...props});
+function name(chord,list){
+ const names=new Map((chord?.tones||[]).map(t=>[t.pc,t])),k=chord?.key||store.grid.key;
+ return new Map(list.map(([n,state])=>{const t=names.get(n%12);return [n,{state,name:t?t.name:chord?nameOn(chord,n):noteInKey(n,k),degree:t?t.degree:""}]}));
+}
 function paintKeys(){
- const chord=run?run.line.chords[Math.max(0,run.now)].chord:S.mode==="write"?null:checked?.chord||items[at]?.chord;
- const names=new Map((chord?.tones||[]).map(t=>[t.pc,t])),k=chord?.key||store.grid.key;let shown=notes().map(n=>[n,"held"]);
- if(checked)shown=[...checked.marks];
- else if(!shown.length&&S.example&&chord&&S.mode!=="write"){const e=examples.find(x=>x.chord.symbol===chord.symbol);if(e)shown=e.midis.map(n=>[n,"missing"])}
- keyboard.show(new Map(shown.map(([n,state])=>{const t=names.get(n%12);return [n,{state,name:t?t.name:chord?nameOn(chord,n):noteInKey(n,k),degree:t?t.degree:""}]})));
+ const chord=run?run.line.chords[Math.max(0,run.now)].chord:S.mode==="write"?null:checked?.chord||items[at]?.chord,held=notes();
+ if(checked)return keyboard.show(name(chord,[...checked.marks]));
+ const e=S.example&&chord&&S.mode!=="write"&&(kept||!held.length)?examples.find(x=>x.chord.symbol===chord.symbol):null,model=name(chord,(e?.midis||[]).map(n=>[n,"missing"]));
+ if(kept)return keyboard.show(withNext(kept.marks,model),kept.caption+(e?" En pointillé : "+chord.symbol+".":""));
+ keyboard.show(e?model:name(chord,held.map(n=>[n,"held"])));
 }
 function paintBars(current){
  const grid=store.grid,shift=pitchOf(key)-pitchOf(grid.key),writing=S.mode==="write",host=$("bars");
@@ -151,14 +160,14 @@ function paintBars(current){
   if(writing?cursor.bar===b&&cursor.slot===slot:current===id)button.setAttribute("aria-current","true");
   button.onclick=()=>{
    if(run)return;
-   if(writing){cursor={bar:b,slot};last=null;notice=""}
+   kept=null;if(writing){cursor={bar:b,slot};last=null;notice=""}
    else if(S.mode==="slow"){const i=items.findIndex(x=>x.cells.includes(id));if(i>=0){at=i;checked=null;praise="";touched.clear();recent=[]}}
    render();
   };
   return button;
  };
  const nodes=grid.bars.map((bar,b)=>{const d=el("div","",{className:"bar"});d.append(...(bar.length>1?bar.map((c,i)=>cell(c,b,i,true)):[cell(bar[0],b,0,false)]));return d});
- if(writing&&grid.bars.length<64){const d=el("div","",{className:"bar"}),b=el("button","+",{type:"button"});b.setAttribute("aria-label","Nouvelle mesure");if(cursor.bar>=grid.bars.length)b.setAttribute("aria-current","true");b.onclick=()=>{cursor={bar:grid.bars.length,slot:0};last=null;render()};d.append(b);nodes.push(d)}
+ if(writing&&grid.bars.length<64){const d=el("div","",{className:"bar"}),b=el("button","+",{type:"button"});b.setAttribute("aria-label","Nouvelle mesure");if(cursor.bar>=grid.bars.length)b.setAttribute("aria-current","true");b.onclick=()=>{kept=null;cursor={bar:grid.bars.length,slot:0};last=null;render()};d.append(b);nodes.push(d)}
  const top=host.scrollTop;host.replaceChildren(...nodes);host.scrollTop=top;
  const now=host.querySelector("[aria-current]"); // défilement limité à la grille, la page ne bouge pas
  if(now){const a=now.getBoundingClientRect(),h=host.getBoundingClientRect();if(a.bottom>h.bottom)host.scrollTop+=a.bottom-h.bottom+(run?a.height:0);else if(a.top<h.top)host.scrollTop-=h.top-a.top}

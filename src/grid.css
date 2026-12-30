@@ -14,6 +14,5 @@
 .grids #tones{min-height:0}#readings{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}#readings:empty{display:none}#readings span{width:100%;color:var(--soft);font-size:15px}
 @media(max-width:1000px){.grids main{display:flex;flex-direction:column;align-items:stretch;gap:14px}.grids aside{display:grid}.grids aside>*{grid-area:auto!important}.grids #pedal{width:auto}.grids #goal{flex-basis:420px}.grids #bars{max-height:40vh}.grids .pedals{width:130px}.grids h1{font-size:clamp(38px,8vw,60px)}}
 @media(max-width:600px){#which{flex-wrap:wrap}.bar,.bar button{min-height:52px}}
-/* Le clavier reste visible, même quand les réglages dépassent l'écran. */
-.grids #board{position:sticky;bottom:0;z-index:5}
 @media(min-width:601px) and (max-width:1000px){.grids .live-keyboard{height:clamp(150px,18vh,230px)}}
+@media(max-height:820px) and (min-width:1001px){.grids #bars{max-height:128px}.grids main{row-gap:8px}#which{margin-bottom:6px}.grids #play{display:grid;grid-template-columns:auto 1fr;column-gap:28px;align-items:center}.grids #play>:not(#symbol,#tones){grid-column:1/-1;margin-top:2px}.grids #tones{grid-area:1/2}}

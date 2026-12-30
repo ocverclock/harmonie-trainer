@@ -1,6 +1,6 @@
 import {midiSession,linkText} from "./midi-session.js?v=2";
 import {createPedalPanel} from "./pedal-panel.js?v=2";
-import {createKeyboard} from "./live-keyboard.js?v=3";
+import {createKeyboard,keep,withNext} from "./live-keyboard.js?v=4";
 import {describePlayed} from "./chord-name.js?v=3";
 import {LEVELS,levelOf,chordAt,gradeVoicing,nameOn,creditedLevel,exampleCadence,keySeries,keysOf,isMinor,toMajor,toMinor} from "./voicing-families.js?v=3";
 import {createRouteStore} from "./route-store.js";
@@ -21,6 +21,7 @@ const session=midiSession(),player=createPlayer(),audio=createAudioSink(),midiOu
 const sink=()=>S.output==="midi"?midiOut:audio;
 const timingOf=()=>store.timing[S.output];
 let series=[S.key],at=0,step=0,results=[null,null,null],checked=null,clean=true,given=[],credit="",streak=0,praise="",recent=[];
+let kept=null; // dernier accord juste, affiché jusqu'à la prochaine touche
 const touched=new Set();
 let run=null,report=null,error="";
 const cal=createCalibration({session,player,store,sink,output:()=>S.output,onChange:()=>render()}),help=createHelp({tabs:MODES,help:HELP,onGo:id=>setMode(id)});
@@ -31,7 +32,7 @@ const key=()=>series[at],current=()=>chordAt(S.level,key(),step);
 
 function restart(){
  keyboard.reset();
- player.stop();run=null;report=null;error="";
+ player.stop();run=null;report=null;error="";kept=null;
  series=S.mode==="travel"||S.mode==="groove"?keySeries(S.order,S.count,S.key,{weakness:k=>store.weakness(S.level,k)}):[S.key];
  at=0;cadence();render();
 }
@@ -43,8 +44,8 @@ function creditCadence(k,three,extra){
 }
 // ---- À ton rythme : la pédale valide, le relâchement avance.
 function advance(){
- const ok=checked.chord.symbol;given[step]=checked.notes;checked=null;touched.clear();recent=[];
- if(step<2){step++;praise=ok+" juste.";return}
+ const ok=checked.chord.symbol,tip=checked.tip;given[step]=checked.notes;kept={symbol:ok,marks:keep(markNotes(checked.chord,checked.marks))};checked=null;touched.clear();recent=[];
+ if(step<2){step++;praise=(ok+" juste. "+tip).trim();return}
  credit="";
  if(S.mode!=="place"){if(clean)creditCadence(key(),given);else store.record(S.level,key(),false);streak=clean?streak+1:0;store.best(streak)}
  const done=key(),faultless=clean;
@@ -57,8 +58,8 @@ function advance(){
 }
 function act(list){
  if(!list.length){if(checked?.ok)advance();else if(checked){checked=null;touched.clear();recent=[]}return render()}
- if(checked?.ok){if(checked.notes.join()===list.join())return;const keep=[...touched];advance();keep.forEach(n=>touched.add(n))}
- const chord=current();praise="";
+ if(checked?.ok){if(checked.notes.join()===list.join())return;const same=[...touched];advance();same.forEach(n=>touched.add(n))}
+ const chord=current();praise="";kept=null;
  checked={...gradeVoicing(chord,list),notes:list,chord};
  if(checked.ok){if(results[step]===null)results[step]=true}else{results[step]=false;clean=false;if(S.mode!=="place")store.record(S.level,key(),false)}
  render();
@@ -67,7 +68,7 @@ session.subscribe({
  onNotes(list,added,time,fresh){
   if(cal.active){if(added)cal.hit(time);return}
   if(run){run.history.push({t:time-run.start-run.offset,notes:list,added:fresh});return paintKeys()}
-  if(added){recent=notes();praise="";if(checked&&!checked.ok)checked=null}
+  if(added){recent=notes();praise="";kept=null;if(checked&&!checked.ok)checked=null}
   if(!list.length&&checked?.ok)advance();
   render();
  },
@@ -85,7 +86,7 @@ session.subscribe({
 async function startGroove(){
  if(player.playing){player.stop();run=null;return render()}
  if(session.link!=="connected"){error="Connecte le piano pour jouer en rythme.";return render()}
- error="";report=null;results=[null,null,null];
+ error="";report=null;kept=null;results=[null,null,null];
  series=keySeries(S.order,S.count,S.key,{weakness:k=>store.weakness(S.level,k)});
  const line=buildTimeline({keys:series,level:S.level,tempo:S.tempo,bass:levelOf(S.level).bass!=="toi"}),offset=timingOf()?.offset||0;
  const mine=run={line,offset,start:Infinity,history:[],done:0,now:-1,marks:[],beat:-1};
@@ -121,9 +122,9 @@ function finishGroove(mine){
 }
 
 // ---- Affichage
-const keyboard=createKeyboard($("keyboard"),{base:[36,72],onKey(n){
+const keyboard=createKeyboard($("keyboard"),{base:[36,72],captioned:true,onKey(n){
  if(run||S.mode==="learn"||S.mode==="groove")return;
- if(touched.has(n))touched.delete(n);else{touched.add(n);praise="";if(checked&&!checked.ok)checked=null}
+ if(touched.has(n))touched.delete(n);else{touched.add(n);praise="";kept=null;if(checked&&!checked.ok)checked=null}
  recent=notes();render();
 }});
 const panel=createPedalPanel($("pedal"),session,{showConnect:false,offlineHint:"Sans piano : touche les notes à l’écran, puis Valider.",
@@ -142,8 +143,9 @@ function paintKeys(){
  if(run){const c=run.line.chords[Math.max(0,run.now)]||run.line.chords[0];return keyboard.show(markNotes(c.chord,session.held,"held"))}
  if(S.mode==="learn"){const e=exampleCadence(S.level,S.key)[lessonStep];return keyboard.show(markNotes(e.chord,e.midis,"correct"))}
  if(checked)return keyboard.show(markNotes(checked.chord,checked.marks));
- const played=notes();
- if(!played.length&&S.mode==="place"){const e=exampleCadence(S.level,key())[step];return keyboard.show(markNotes(e.chord,e.midis,"missing"))}
+ const played=notes(),e=S.mode==="place"&&(kept||!played.length)?exampleCadence(S.level,key())[step]:null,model=e?markNotes(e.chord,e.midis,"missing"):new Map();
+ if(kept)return keyboard.show(withNext(kept.marks,model),kept.symbol+", que tu viens de jouer."+(e?" En pointillé : "+e.chord.symbol+".":""));
+ if(e)return keyboard.show(model);
  keyboard.show(markNotes(current(),played,"held"));
 }
 const ring=(r,a)=>[(110+r*Math.sin(a)).toFixed(1),(110-r*Math.cos(a)).toFixed(1)];

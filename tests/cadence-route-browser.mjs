@@ -26,12 +26,18 @@ async function slow(name,viewport){
  const t=await open(name,viewport);
  await t.shot("comprendre");
  await t.page.locator('[data-mode=place]').click();assert.equal(await t.page.locator(".key[data-state=missing]").count(),5,"modèle affiché");
+ // L'accord juste reste affiché après le relâchement, avec l'accord suivant en pointillé, jusqu'à la prochaine touche.
+ const keys=s=>t.page.locator(".key"+s).evaluateAll(l=>l.map(k=>+k.dataset.midi).sort((a,b)=>a-b).join());
+ await t.chord(38,53,57,60,64);await t.release(38,53,57,60,64);assert.equal(await t.text("#symbol"),"G9");assert.equal(await keys("[data-state=correct]"),"38,53,57,60,64");
+ assert.ok(await t.page.locator(".key[data-next=true]").count()>0);assert.ok(await t.page.locator(".key[data-state=missing]").count()>0);assert.equal(await t.text(".board-note"),"Dm9, que tu viens de jouer. En pointillé : G9.");await t.shot("garde-poser");
+ await t.send(0x90,43,80);assert.equal(await keys(':not([data-state=""])'),"43");assert.equal(await t.text(".board-note"),"");await t.release(43);
  await t.page.locator('[data-mode=travel]').click();assert.equal(await t.page.locator(".key[data-state=missing]").count(),0,"sans modèle");
  assert.equal(await t.text("#symbol"),"Dm9");
  for(const c of [[38,53,57,60,64],[43,53,57,59,62],[36,52,55,59,62]]){await t.chord(...c);assert.equal(await t.text("#feedback"),"Juste.");await t.release(...c)}
  assert.equal(await t.text("#symbol"),"Cm9","le I devient le II suivant");
+ assert.equal(await keys(':not([data-state=""])'),"36,52,55,59,62","dernier accord encore affiché");await t.shot("garde-voyager");
  assert.equal(await t.page.locator('#wheel [data-key=C]').getAttribute("data-s"),"once");
- await t.chord(36,52,58,62);assert.match(await t.text("#feedback"),/Il manque E♭ \(♭3\)\. En trop : E \(3\)/);assert.equal(await t.text("#played"),"Tu joues C9 sans quinte.");await t.shot("voyager");await t.release(36,52,58,62);
+ await t.chord(36,52,58,62);assert.match(await t.text("#feedback"),/Il manque E♭ \(♭3\)\. En trop : E \(3\)/);assert.equal(await t.text("#played"),"Tu joues C9 sans quinte.");await t.shot("voyager");await t.release(36,52,58,62);assert.equal(await keys("[data-state=extra]"),"52","faute encore visible");
  assert.equal(await t.page.locator('#wheel [data-key="B♭"]').getAttribute("data-s"),"weak");
  await t.chord(36,51,55,58);assert.match(await t.text("#feedback"),/^Juste\. Tu joues Cm7\. Pour l’enrichir : D \(9\)\.$/);await t.shot("tolerance");await t.release(36,51,55,58);
  assert.equal(await t.text("#symbol"),"F9");

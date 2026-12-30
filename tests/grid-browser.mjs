@@ -23,7 +23,7 @@ async function open(name,viewport,path="/grilles.html"){
 async function writeAndSlow(name,viewport){
  const t=await open(name,viewport),{page}=t;
  await t.mode("write");await page.locator("#options summary").click();await page.locator("#new").click();assert.equal(await t.bars(),"");await page.locator("#options summary").click();
- await t.chord(38,53,57,60);await t.release(38,53,57,60);
+ await t.chord(38,53,57,60);await t.release(38,53,57,60);assert.equal(await page.locator(".key[data-state=held]").count(),4,"accord écrit encore affiché");assert.equal(await t.text(".board-note"),"Dm7, que tu viens d’écrire.");
  await page.locator("#half").selectOption("1");await t.chord(43,53,59);await t.release(43,53,59);
  await page.locator("#root").selectOption("1");await page.locator("#type").selectOption("7");await page.locator("#put").click();
  await page.locator("#half").selectOption("0");await t.chord(52,55,59,62);await t.release(52,55,59,62);
@@ -34,8 +34,8 @@ async function writeAndSlow(name,viewport){
  await page.reload();await page.waitForFunction(()=>document.body.dataset.link==="connected"||document.querySelector(".bar"));if(await page.evaluate(()=>document.body.dataset.link)!=="connected")await page.locator("#connect").click();
  assert.equal(await t.bars(),"Dm7 G7 D♭7 Cmaj9 %","conservée");
  await t.mode("slow");await page.locator("#move").selectOption("tone");await page.locator("#example").check();assert.equal(await page.locator(".key[data-state=missing]").count(),3);
- for(const c of [[53,57,60],[43,53,59],[41,47],[52,59,62]]){await t.chord(...c);assert.match(await t.text("#feedback"),/^Juste/);await t.release(...c)}
- assert.equal(await t.text("#symbol"),"Cm7","tour suivant un ton plus bas");
+ for(const c of [[53,57,60],[43,53,59],[41,47],[52,59,62]]){await t.chord(...c);assert.match(await t.text("#feedback"),/^Juste/);await t.release(...c);assert.equal(await page.locator(".key[data-state=correct]").count(),c.length,"accord joué encore affiché")}
+ await t.shot("garde");assert.equal(await t.text("#symbol"),"Cm7","tour suivant un ton plus bas");
  await t.chord(36,52,58);assert.equal(await t.text("#played"),"Tu joues C7 sans quinte.".replace("Tu joues","Avec la basse C, cela donne"));await t.shot("rythme-libre");await t.release(36,52,58);
  await page.locator("#help").click();assert.equal(await page.locator("#helpTabs button").count(),3);await t.pedal();assert.equal(await page.locator("#helpBox").isVisible(),false);
  await t.mode("write");await page.locator("#options summary").click();await page.locator("#remove").click();assert.equal(await page.locator("#grid option").count(),4);

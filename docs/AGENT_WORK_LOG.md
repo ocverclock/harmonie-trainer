@@ -283,3 +283,4 @@ Copier ce bloc **à chaque jalon significatif** et le compléter avec des élém
 - Nouvelle page `grilles.html` ; correcteur étendu à tous les types d'accords (`familyChord`) ; calage et aide sortis dans des modules communs.
 - Vérifié : `npm test` et les 11 scripts Chromium, piano simulé. **Non vérifié** : au piano réel, son jamais écouté.
 - Validation demandée : fusion dans `main`.
+- **Suite** : essayé et approuvé par l'utilisateur, qui demande deux corrections avant la fusion : clavier remonté au-dessus de la barre d'Android (60 px libres sur écran tactile, clavier toujours visible), et accord validé gardé à l'écran jusqu'à la prochaine touche, faute comprise. Dans « Poser » et avec « Montrer un exemple », l'accord suivant s'y superpose en pointillé. Fusion autorisée. **Non vérifié** : hauteur réelle de la barre sur la tablette.

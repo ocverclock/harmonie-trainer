@@ -31,7 +31,7 @@ try{
   assert.equal(await text("#symbol"),"Dm7","tant qu'une touche est tenue, on reste");
   await release(60);
   assert.equal(await text("#symbol"),"G7","le relâchement suffit pour avancer");
-  assert.match(await text("#feedback"),/Dm7 juste/);
+  assert.match(await text("#feedback"),/Dm7 juste/);assert.equal(await page.locator(".key[data-state=correct]").count(),4,"accord validé encore affiché");
   await pedal();assert.equal(await text("#symbol"),"G7","un appui à vide ne saute pas d'accord");
   await play(55,59,62,66);await pedal();await release(55,59,62,66);
   assert.equal(await text("#symbol"),"G7","accord faux : pas d'avance");

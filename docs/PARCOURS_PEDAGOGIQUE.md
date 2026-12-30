@@ -93,6 +93,7 @@ Les identifiants des 89 exercices et la progression enregistrée sont conservés
 ## Mes grilles : ce qui est codé (`grilles.html`)
 - **Écrire** : jouer l'accord puis pédale de gauche, ou le choisir à l'écran. Mesure entière ou demi-mesure, répétition, autres lectures proposées (« Cmaj9 sans fondamentale »).
 - **À ton rythme** : la grille accord par accord, sans tempo, avec un exemple facultatif au clavier.
+- **Après validation**, l'accord joué reste affiché au clavier jusqu'à la prochaine touche (aussi dans la route II–V–I et « Piano en direct » ; pas dans « Mes voicings », qui corrige à la fin), pour avoir le temps de l'analyser.
 - **En boucle** : basse et batterie, sans fin ou 1, 2, 4 tours, changement de tonalité à chaque tour. Un accord non joué n'est pas une faute ; la vérification se coupe pour improviser. Bilan par mesure et record de tempo sans faute.
 - Quatre exemples : II–V–I majeur et mineur, blues en fa, blues mineur, anatole. Export et import en fichier.
 - Limites : 4/4 seulement, deux accords par mesure au plus, 64 mesures, pas de renversement ni d'accord sur basse étrangère, pas de reprises ni de fins 1 et 2. La correction porte sur les accords, pas sur le rythme.
