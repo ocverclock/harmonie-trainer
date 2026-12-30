@@ -260,3 +260,7 @@ Copier ce bloc **à chaque jalon significatif** et le compléter avec des élém
 - Vérifié : `npm test` et les 9 scripts Chromium, dont `tests/voicing-piano-browser.mjs` (piano simulé en trois formats, et toucher sans MIDI).
 - **Non vérifié** : tablette et CLP-775 sur ce nouvel écran, iPhone et iPad.
 - Validation demandée : fusion dans `main`.
+
+### 2026-12-30 — Proposition de parcours pédagogique (documentation seule)
+- « Mes voicings » au piano fusionné dans `main` avec l'accord de l'utilisateur.
+- Idées de l'utilisateur notées et `docs/PARCOURS_PEDAGOGIQUE.md` ajouté. Aucun code : la proposition attend sa validation.

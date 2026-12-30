@@ -43,5 +43,11 @@ Dernière mise à jour : 30 décembre 2026. **Étapes 1 et 2 codées** dans `pia
 ## Règles de travail
 Celles de [`AGENT_WORK_LOG.md`](AGENT_WORK_LOG.md) : branche dédiée, compte rendu, aucune fusion dans `main` sans validation explicite.
 
+## Idées retenues de l'utilisateur (30 décembre 2026)
+- Enchaîner les II–V–I majeurs ou mineurs les uns derrière les autres, dans toutes les tonalités.
+- Petit accompagnement basse et batterie, dans l'esprit de Band-in-a-Box.
+- Enregistrer des grilles et les faire tourner en boucle avec l'accompagnement.
+- **Priorité : une pédagogie progressive et ludique, qui relie l'ensemble.** Proposition : [`PARCOURS_PEDAGOGIQUE.md`](PARCOURS_PEDAGOGIQUE.md).
+
 ## Prochaine action
-« Mes voicings » est branché, à essayer sur la tablette. Ensuite : Atelier jazz et Parcours, ou d'abord la refonte du parcours pédagogique.
+Valider la proposition de parcours, puis détailler et construire l'étape 1. Le branchement de l'Atelier jazz et du Parcours actuels attend cette refonte.
