@@ -9,7 +9,7 @@ Dernière mise à jour : 30 décembre 2026. **Rien de ce document n'est encore c
 - Afficher le **nom de l'accord** et les **degrés**. Portée : plus tard, si utile.
 - Mémoriser la progression. Git sert au partage ; un usage local risque de devenir nécessaire.
 - Usage non commercial.
-- Validation d'un accord : prendre les notes **maintenues**, pas toutes les notes touchées (une fausse note relâchée ne compte pas).
+- Validation d'un accord : prendre les notes **maintenues**, pas toutes les notes touchées (une fausse note relâchée ne compte pas). La **pédale de gauche** valide la position. Détail : [`PLAN_ENTREE_MIDI.md`](PLAN_ENTREE_MIDI.md).
 - Usage local hors ligne souhaité.
 - L'esthétique et le parcours pédagogique actuels sont un premier jet : les revoir et les clarifier.
 
