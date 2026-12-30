@@ -303,3 +303,4 @@ Copier ce bloc **à chaque jalon significatif** et le compléter avec des élém
 - Bouton « Prof » : « Copier ma réponse » ou « Partager… » vers une conversation avec Claude, puis suite courte.
 - Vérifié : `npm test`, les 13 scripts Chromium, dont `tests/prof-browser.mjs`. Deux textes copiés ont été soumis à un Claude sans autre contexte : réponses justes, notes contrôlées à la main. **Non vérifié** : copie et partage sur la tablette réelle.
 - Validation demandée : fusion dans `main`.
+- **Suite** : fusion demandée par l'utilisateur, publié.
