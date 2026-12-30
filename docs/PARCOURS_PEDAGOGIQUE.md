@@ -1,6 +1,6 @@
 # Parcours pédagogique : proposition
 
-30 décembre 2026. **Proposition à valider, rien n'est codé.** Priorité n° 1 du projet, à la demande de l'utilisateur : l'application est disparate.
+30 décembre 2026. **Première tranche codée** (`cadence.html`, II–V–I majeur), à essayer sur la tablette ; le reste est une proposition. Priorité n° 1 du projet, à la demande de l'utilisateur : l'application est disparate.
 
 ## Diagnostic
 - Sept entrées sans ordre : Parcours (21 leçons, 89 exercices), Accords (8 niveaux), II–V–I secondaires (5), Mes voicings (5), Atelier jazz, Jeux (3), Piano en direct (24 cadences).
@@ -52,9 +52,9 @@ Le correcteur exige aujourd'hui des notes exactes. Il doit accepter des **famill
 - Son par la tablette, ou par le piano en audio Bluetooth **avec calage** (idée de l'utilisateur). On joue avec ce qu'on entend : un retard constant se compense donc entièrement.
 - **Calage** : 4 clics de décompte, puis 8 clics sur lesquels on joue une note, à tempo lent. Le décalage retenu est la médiane des écarts, sans les ratés. Il est appliqué à la lecture MIDI et à l'affichage.
 - Afficher aussi la régularité : le calage corrige un retard constant, pas un retard qui varie. Refaire le calage si la sortie audio change.
-- À vérifier sur le matériel : audio Bluetooth et MIDI Bluetooth actifs en même temps sur le CLP-775.
+- Le CLP-775 accepte l'audio et le MIDI Bluetooth en même temps (confirmé par l'utilisateur, c'est le principe de Smart Pianist).
 - Quand l'élève joue la basse à la main gauche, la basse de l'accompagnement se tait (batterie seule).
-- Piste à vérifier : envoyer la basse et la batterie en MIDI au CLP-775 pour utiliser ses propres sons.
+- Option « sons du piano (essai) » : basse sur le canal 2, batterie sur le canal 10, numérotation General MIDI. **À vérifier sur le CLP-775.** Si besoin, voir le protocole documenté par `hugbug/conpianist` et les notes de `cvp_access`.
 
 ## Grilles en boucle
 - Saisie en jouant : le jeu libre de « Piano en direct » note déjà les accords à la pédale. Ajouter durée, nom, modification et sauvegarde.
@@ -77,3 +77,11 @@ Les identifiants des 89 exercices et la progression enregistrée sont conservés
 ## Niveau de l'utilisateur
 - Joue déjà le II–V–I : basse à la main gauche, main droite jusqu'à la neuvième. Il entre donc par la troisième richesse, pas par l'étape 1.
 - Le parcours doit aussi servir à ceux qui n'ont pas ce niveau : les premières étapes restent, le test d'entrée permet de les sauter.
+
+## Première tranche : ce qui est codé
+- Cinq temps : Comprendre, Poser (modèle affiché), Enchaîner (sans modèle), Voyager (3, 6 ou 12 tonalités), Jouer en rythme.
+- Quatre richesses : 3-7, 3-5-7, avec 9, sans fondamentale. Une couleur juste mais plus riche que demandé n'est jamais comptée fausse.
+- Ordres : le I devient le II, cycle des quintes, au hasard, mes points faibles.
+- En rythme, on peut anticiper d'un demi-temps, lâcher la basse ou corriger une note dans la mesure.
+- Différence avec la proposition : dans « Enchaîner », la correction vient à chaque accord ; celle de fin de cadence reste dans « Mes voicings ».
+- Limites : majeur seulement ; suivi séparé (`harmonie-route-v1`), pas encore inclus dans « Exporter mes progrès » ; pas de test d'entrée ni de nouvel accueil.

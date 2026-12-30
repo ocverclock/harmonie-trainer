@@ -1,5 +1,5 @@
-import {midiSession,linkText} from "./midi-session.js?v=1";
-import {createPedalPanel} from "./pedal-panel.js?v=1";
+import {midiSession,linkText} from "./midi-session.js?v=2";
+import {createPedalPanel} from "./pedal-panel.js?v=2";
 import {nameChord,romanOf,cadence,correct,noteInKey,pitchOf,INTERVALS,MAJOR_KEYS,MINOR_KEYS} from "./chord-name.js";
 import {createKeyboard} from "./live-keyboard.js?v=2";
 

@@ -1,0 +1,26 @@
+.route main{grid-template-columns:minmax(190px,235px) minmax(0,1fr) minmax(250px,310px);align-items:start;gap:clamp(14px,2.4vw,34px)}
+.route #modes{flex-wrap:wrap}.route .modes button{border-radius:0;border-left:0}.route .modes button:first-child{border-left:1px solid var(--line);border-radius:10px 0 0 10px}.route .modes button:last-child{border-radius:0 10px 10px 0}
+#wheelBox label{display:block;font-size:15px;color:var(--soft);margin-bottom:4px}#wheelBox select{width:100%}
+#wheel svg{display:block;width:100%;max-width:240px;margin:10px auto 4px}
+#wheel g{cursor:pointer}#wheel path{fill:#1d4750;stroke:#0f3a42;stroke-width:2.5}
+#wheel text{fill:#f4fbfb;font:650 15px system-ui,sans-serif;text-anchor:middle;pointer-events:none}#wheel .mark{font-size:11px}
+#wheel [data-s=once] path{fill:#2f7f78}#wheel [data-s=done] path{fill:#f2c14e}#wheel [data-s=done] text{fill:#2b2106}#wheel [data-s=weak] path{fill:#8c3d36}
+#wheel [aria-pressed=true] path{stroke:#fff;stroke-width:3.5}#wheel g:focus-visible{outline:none}#wheel g:focus-visible path{stroke:#fff;stroke-width:5}
+#wheel .center{font-size:26px}#wheel .sub{font-size:11px;fill:#b5d3d6}
+#wheelNote{margin:4px 0 0;font-size:14px;color:var(--soft)}
+.route h1{font-size:clamp(46px,8vw,92px)}
+.route #steps{gap:8px 18px}.route #steps .bad b::after{content:" ×";color:#ff9d94}.route #steps .next b{color:var(--soft)}
+#options{display:grid;gap:8px;margin-bottom:10px}#options:empty{display:none}
+#options label,#transport label{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:15px}
+#options select,#transport select{max-width:66%;flex:1;padding:6px 10px}
+input[type=checkbox]{width:24px;height:24px;accent-color:#f2c14e;flex:none}input[type=range]{flex:1;min-width:0;height:36px;accent-color:#f2c14e}
+#transport{background:#1d4750;border-radius:18px;padding:12px 16px;display:grid;gap:6px}#transport[hidden]{display:none}
+#transport p{margin:0;font-size:15px;color:var(--soft)}.main{background:#f2c14e!important;border-color:#f2c14e!important;color:#2b2106!important;font-weight:700}
+.main:disabled{opacity:.45}.warn{color:#ffcf6b!important}
+#beats,#calDots{display:flex;gap:9px;justify-content:center;min-height:16px}#beats i,#calDots i{width:16px;height:16px;border-radius:50%;background:#ffffff2e}#beats .on,#calDots .on{background:#f2c14e}#calDots .hit{background:#45d98c}
+#lesson h2,#report h2{margin:0 0 8px;font-size:26px;line-height:1.2;text-align:left}#lesson p{margin:0 0 10px;max-width:62ch}#lesson .line,dialog .line{display:flex;flex-wrap:wrap;gap:8px}
+#report ul{margin:8px 0;padding:0;list-style:none}#report li{padding:5px 0;border-top:1px solid var(--line)}
+dialog{border:0;border-radius:18px;background:#14454e;color:var(--ink);max-width:min(520px,92vw);padding:22px 24px}dialog::backdrop{background:#000a}dialog h2{margin:0 0 8px}
+@media(max-width:1000px){.route main{grid-template-columns:minmax(170px,220px) minmax(0,1fr)}.route aside{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;align-items:start}}
+@media(max-width:600px){.route main{grid-template-columns:minmax(0,1fr)}#wheel svg{max-width:210px}.route .modes button{padding:8px 9px;font-size:15px}.route #board{position:sticky;bottom:0}.route .live-keyboard{height:130px}}
+@media(max-height:820px) and (min-width:1001px){.route .pedals{width:120px}.route .pedal-panel{padding:10px 16px 6px}.route .pedal-panel h2{margin-bottom:4px}.route .pedal-panel .now{min-height:2.9em;margin:2px 0 6px}}

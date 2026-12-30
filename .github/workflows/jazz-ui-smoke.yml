@@ -4,6 +4,8 @@ on:
     paths:
       - 'index.html'
       - 'piano.html'
+      - 'cadence.html'
+      - 'tests/cadence-route-browser.mjs'
       - 'tests/live-piano-browser.mjs'
       - 'tests/voicing-piano-browser.mjs'
       - 'src/**'
@@ -20,6 +22,8 @@ on:
     paths:
       - 'index.html'
       - 'piano.html'
+      - 'cadence.html'
+      - 'tests/cadence-route-browser.mjs'
       - 'tests/live-piano-browser.mjs'
       - 'tests/voicing-piano-browser.mjs'
       - 'src/**'
@@ -59,3 +63,4 @@ jobs:
           node tests/inversion-lessons-browser.mjs
           node tests/live-piano-browser.mjs
           node tests/voicing-piano-browser.mjs
+          node tests/cadence-route-browser.mjs

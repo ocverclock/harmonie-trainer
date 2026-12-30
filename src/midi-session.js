@@ -1,5 +1,5 @@
 // Une seule connexion MIDI par page : pédale choisie, veille de l'écran, écrans abonnés.
-import {createMidiInput,LEFT_PEDAL} from "./midi-input.js";
+import {createMidiInput,LEFT_PEDAL} from "./midi-input.js?v=2";
 const STORE="harmonie-midi-v1";
 function savedPedal(){
  try{
@@ -17,11 +17,12 @@ function createSession(){
   get customPedal(){return session.pedal!==LEFT_PEDAL},
   subscribe(listener){listeners.add(listener);return ()=>listeners.delete(listener)},
   async connect(){const ok=await midi.connect();if(ok)stayAwake();return ok},
+  output:()=>midi.output(),
   toggleLearn(){session.learning=!session.learning;midi.learn(session.learning);tell("onChange")}
  };
  const midi=createMidiInput({
   pedal:session.pedal,
-  onNotes(list){const added=list.some(n=>!session.held.includes(n));session.held=list;tell("onNotes",list,added)},
+  onNotes(list,time){const fresh=list.filter(n=>!session.held.includes(n));session.held=list;tell("onNotes",list,fresh.length>0,time,fresh)},
   onPedalState(down){session.pedalDown=down;tell("onChange")},
   onPedal(list){session.pedalSeen=true;tell("onPedal",list)},
   onLearn(control){

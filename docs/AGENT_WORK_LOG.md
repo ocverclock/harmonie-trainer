@@ -264,3 +264,9 @@ Copier ce bloc **à chaque jalon significatif** et le compléter avec des élém
 ### 2026-12-30 — Proposition de parcours pédagogique (documentation seule)
 - « Mes voicings » au piano fusionné dans `main` avec l'accord de l'utilisateur.
 - Idées de l'utilisateur notées et `docs/PARCOURS_PEDAGOGIQUE.md` ajouté. Aucun code : la proposition attend sa validation.
+
+### 2026-12-30 — II–V–I dans les 12 tonalités (branche `claude/route-ii-v-i`)
+- Ajout de `cadence.html` et de ses modules : familles de voicings, suivi par tonalité, calage du retard, basse et batterie. Un bouton ajouté à l'accueil.
+- Vérifié : `npm test` (108 tests) et les 10 scripts Chromium. `tests/cadence-route-browser.mjs` simule un retard de 180 ms, le mesure, puis joue une série en rythme.
+- **Non vérifié** : son réel de l'accompagnement (jamais écouté), sons du CLP-775 en MIDI, retard Bluetooth réel, tablette.
+- Validation demandée : fusion dans `main`.

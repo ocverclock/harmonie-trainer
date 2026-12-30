@@ -90,7 +90,7 @@ function home(){
  let a=readScores();
  shell('<section class="card"><div class="eyebrow">Harmonie en pratique</div><h1>Comprendre les accords.<br>Voir comment les voix bougent.</h1><p class="muted">Réponds d’abord à une question pour trouver le II–V–I secondaire. Ensuite, découvre la solution en couleurs, avec les traits de déplacement au-dessus du clavier.</p>'+
  '<div class="row">'+button("Parcours complet d’harmonisation","openCourse","primary")+button("Identifier les II–V–I (QCM)","openSecondary","quiet")+button("Construire mes voicings","openVoicings","quiet")+button("Atelier jazz : voix, oreille, harmonisation","openJazzLab","quiet")+button("Construire les accords","openChords","quiet")+'</div>'+
- '<div class="row" style="margin-top:12px"><a class="btn primary" href="./piano.html" style="text-decoration:none">Piano en direct (MIDI)</a></div>'+
+ '<div class="row" style="margin-top:12px"><a class="btn primary" href="./cadence.html" style="text-decoration:none">II–V–I dans les 12 tonalités (MIDI)</a><a class="btn quiet" href="./piano.html" style="text-decoration:none">Piano en direct (MIDI)</a></div>'+
  '<p class="subtle">Outil complémentaire externe : <a href="https://ethanhein.com/scaledesigner.html" target="_blank" rel="noopener noreferrer" aria-label="Ouvrir Scale Designer d’Ethan Hein dans un nouvel onglet">Scale Designer — explorer et écouter les gammes et accords ↗</a></p>'+
  '<p class="subtle">Pratique au piano : <a href="https://pianoml.org/" target="_blank" rel="noopener noreferrer" aria-label="Ouvrir PianoML dans un nouvel onglet">PianoML — partitions et exercices avec clavier MIDI ↗</a></p></section>'+
  '<section class="card"><h2>Un vrai clavier interactif</h2><p class="muted">Touches blanches et noires superposées comme sur un piano. L’affichage s’adapte au téléphone et à la tablette.</p>'+
@@ -130,7 +130,7 @@ async function beginJazzLab(mode="home"){
 async function beginVoicing(index=null){
  screen="voicings";
  try{
-  if(!voicingUI){const mod=await import("./voicing-ui.js?v=4");voicingUI=mod.createVoicingUI({app,shell,play,escapeText,button,isActive:()=>screen==="voicings"});}
+  if(!voicingUI){const mod=await import("./voicing-ui.js?v=5");voicingUI=mod.createVoicingUI({app,shell,play,escapeText,button,isActive:()=>screen==="voicings"});}
   if(screen==="voicings")voicingUI.start(index);
  }catch(error){console.error("Voicing mode could not load",error);screen="home";home();alert("Impossible de charger le module des voicings. Vérifie ta connexion puis actualise la page.");}
 }

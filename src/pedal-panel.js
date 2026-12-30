@@ -1,5 +1,5 @@
 // Panneau « pédale de gauche » commun aux écrans jouables au piano.
-import {linkText} from "./midi-session.js?v=1";
+import {linkText} from "./midi-session.js?v=2";
 const HTML='<h2>Pédale de gauche = valider</h2>'+
  '<svg class="pedals" viewBox="0 0 300 150" role="img" aria-label="Les trois pédales du piano, celle de gauche est mise en avant">'+
  '<rect width="300" height="44" rx="6" fill="#0a272d"/>'+

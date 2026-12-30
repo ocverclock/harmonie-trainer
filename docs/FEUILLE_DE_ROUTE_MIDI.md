@@ -50,4 +50,4 @@ Celles de [`AGENT_WORK_LOG.md`](AGENT_WORK_LOG.md) : branche dédiée, compte re
 - **Priorité : une pédagogie progressive et ludique, qui relie l'ensemble.** Proposition : [`PARCOURS_PEDAGOGIQUE.md`](PARCOURS_PEDAGOGIQUE.md).
 
 ## Prochaine action
-Valider la proposition de parcours, puis détailler et construire l'étape 1. Le branchement de l'Atelier jazz et du Parcours actuels attend cette refonte.
+Essai de `cadence.html` sur la tablette : calage en audio Bluetooth, sons du piano en MIDI, jeu en rythme. Ensuite : II–V–I mineur, export du suivi, puis nouvel accueil.

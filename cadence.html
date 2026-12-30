@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f3a42">
+<title>II–V–I dans les 12 tonalités — Harmonie Trainer</title>
+<link rel="stylesheet" href="./src/piano-kit.css?v=1">
+<link rel="stylesheet" href="./src/live-piano.css?v=2">
+<link rel="stylesheet" href="./src/cadence-route.css?v=1">
+</head>
+<body class="route">
+<header>
+ <a href="./index.html">← Accueil</a>
+ <div class="modes" id="modes" role="group" aria-label="Temps de travail"></div>
+ <button id="connect" type="button"><span id="dot"></span><span id="connectText">Connecter le piano</span></button>
+</header>
+<main>
+ <section id="wheelBox">
+  <label for="level">Main droite</label><select id="level"></select>
+  <div id="wheel"></div>
+  <p id="wheelNote"></p>
+ </section>
+ <section id="stage">
+  <ol id="steps" aria-label="Cadence"></ol>
+  <div id="play">
+   <h1 id="symbol"></h1>
+   <p id="roman"></p>
+   <ul id="tones" aria-label="Notes et degrés"></ul>
+   <p id="feedback" role="status"></p>
+  </div>
+  <div id="lesson" hidden></div>
+  <div id="report" hidden></div>
+ </section>
+ <aside>
+  <div id="options"></div>
+  <div id="pedal"></div>
+  <div id="transport" hidden></div>
+ </aside>
+</main>
+<section id="board" class="piano-board" aria-label="Clavier"><div id="keyboard"></div></section>
+<dialog id="calibration" aria-labelledby="calTitle">
+ <h2 id="calTitle">Caler le retard</h2>
+ <p>Tu vas entendre 4 clics de décompte, puis 8 clics. <b>Joue une seule note, n’importe laquelle, sur chacun de ces 8 clics</b>, avec ce que tu entends.</p>
+ <div id="calDots" aria-hidden="true"></div>
+ <p id="calResult" role="status"></p>
+ <div class="line"><button id="calStart" type="button" class="main">Lancer les clics</button><button id="calClose" type="button">Fermer</button></div>
+</dialog>
+<script type="module" src="./src/cadence-route.js?v=1"></script>
+</body>
+</html>

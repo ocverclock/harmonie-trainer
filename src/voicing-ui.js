@@ -4,8 +4,8 @@ import {evaluateVoicing,makeVoicingProgression,analyzeMotion,midiLabel,suggestCo
 import {diagram,voiceColors} from "./voices.js?v=5";
 import {buildChord,romanOf,noteInKey} from "./chord-name.js";
 import {createKeyboard,rangeFor} from "./live-keyboard.js?v=2";
-import {midiSession} from "./midi-session.js?v=1";
-import {createPedalPanel} from "./pedal-panel.js?v=1";
+import {midiSession} from "./midi-session.js?v=2";
+import {createPedalPanel} from "./pedal-panel.js?v=2";
 
 const ROOT=/^([A-G][♯♭]?)(.*)$/;
 export function describeCadence(question){
