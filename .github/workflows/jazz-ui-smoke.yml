@@ -5,6 +5,8 @@ on:
       - 'index.html'
       - 'piano.html'
       - 'cadence.html'
+      - 'grilles.html'
+      - 'tests/grid-browser.mjs'
       - 'tests/cadence-route-browser.mjs'
       - 'tests/live-piano-browser.mjs'
       - 'tests/voicing-piano-browser.mjs'
@@ -23,6 +25,8 @@ on:
       - 'index.html'
       - 'piano.html'
       - 'cadence.html'
+      - 'grilles.html'
+      - 'tests/grid-browser.mjs'
       - 'tests/cadence-route-browser.mjs'
       - 'tests/live-piano-browser.mjs'
       - 'tests/voicing-piano-browser.mjs'
@@ -64,3 +68,4 @@ jobs:
           node tests/live-piano-browser.mjs
           node tests/voicing-piano-browser.mjs
           node tests/cadence-route-browser.mjs
+          node tests/grid-browser.mjs

@@ -1,20 +1,23 @@
 // Accompagnement swing minimal : décompte, batterie, basse. Deux sorties : son de la tablette ou sons du piano en MIDI.
-import {pitchOf} from "./chord-name.js?v=2";
-import {chordAt} from "./voicing-families.js?v=2";
+import {pitchOf} from "./chord-name.js?v=3";
+import {chordAt} from "./voicing-families.js?v=3";
 const BARS=[1,1,2];
 export function buildTimeline({keys,level,tempo,bass}){
+ return swingTimeline(keys.flatMap(key=>[0,1,2].map(index=>({chord:chordAt(level,key,index),beats:BARS[index]*4}))),{tempo,bass});
+}
+// list : [{chord, beats}], précédée de quatre temps de décompte.
+export function swingTimeline(list,{tempo,bass}){
  const beat=60000/tempo,events=[],chords=[];
  for(let i=0;i<4;i++)events.push({t:i*beat,kind:"click",accent:i===0});
  let at=4;
- const list=keys.flatMap(key=>[0,1,2].map(index=>chordAt(level,key,index)));
- list.forEach((chord,n)=>{
-  const beats=BARS[chord.index]*4,next=list[n+1];
-  chords.push({chord,t:at*beat,end:(at+beats)*beat});
+ list.forEach((item,n)=>{
+  const {chord,beats}=item,next=list[n+1]?.chord;
+  chords.push({...item,t:at*beat,end:(at+beats)*beat});
   for(let b=0;b<beats;b++){
-   const t=(at+b)*beat,strong=b%2===1;
+   const t=(at+b)*beat,strong=(at+b)%2===1;
    events.push({t,kind:"ride",accent:strong});
    if(strong){events.push({t,kind:"hat"});events.push({t:t+beat*2/3,kind:"ride"})}
-   if(b%4===0)events.push({t,kind:"kick"});
+   if((at+b)%4===0)events.push({t,kind:"kick"});
    if(bass)events.push({t,kind:"bass",note:bassNote(chord,b,beats,next),length:beat*.92});
   }
   at+=beats;
@@ -22,9 +25,9 @@ export function buildTimeline({keys,level,tempo,bass}){
  return {beat,events:events.sort((a,b)=>a.t-b.t),chords,length:at*beat};
 }
 function bassNote(chord,b,beats,next){
- const root=28+((chord.rootPc-4+12)%12),tone=d=>root+((chord.tones.find(t=>t.degree.replace(/[♭♯]/g,"")===d).pc-chord.rootPc+12)%12);
+ const root=28+((chord.rootPc-4+12)%12),tone=d=>root+(((chord.tones.find(t=>t.degree.replace(/[♭♯]/g,"")===d)||chord.tones[1]).pc-chord.rootPc+12)%12);
  if(b===beats-1&&next){const target=28+((next.rootPc-4+12)%12);return target+1<=40&&root>=target?target+1:target-1<28?target+1:target-1} // approche chromatique
- return [root,tone("3"),tone("5"),tone("3")][b%4];
+ return (b%8<4?[root,tone("3"),tone("5"),tone("3")]:[root,tone("5"),tone("3"),tone("5")])[b%4];
 }
 export function countInTimeline(tempo,played=8){
  const beat=60000/tempo;

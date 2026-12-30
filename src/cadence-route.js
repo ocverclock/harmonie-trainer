@@ -1,12 +1,13 @@
 import {midiSession,linkText} from "./midi-session.js?v=2";
 import {createPedalPanel} from "./pedal-panel.js?v=2";
 import {createKeyboard} from "./live-keyboard.js?v=3";
-import {noteInKey,describePlayed} from "./chord-name.js?v=2";
-import {LEVELS,levelOf,chordAt,gradeVoicing,creditedLevel,exampleCadence,keySeries,keysOf,isMinor,toMajor,toMinor} from "./voicing-families.js?v=2";
+import {describePlayed} from "./chord-name.js?v=3";
+import {LEVELS,levelOf,chordAt,gradeVoicing,nameOn,creditedLevel,exampleCadence,keySeries,keysOf,isMinor,toMajor,toMinor} from "./voicing-families.js?v=3";
 import {createRouteStore} from "./route-store.js";
-import {buildTimeline,countInTimeline,createAudioSink,createMidiSink,createPlayer} from "./backing.js?v=2";
-import {HELP} from "./route-help.js";
-import {measureOffset,judgeWindow} from "./timing.js?v=2";
+import {buildTimeline,createAudioSink,createMidiSink,createPlayer} from "./backing.js?v=3";
+import {HELP,createHelp} from "./route-help.js?v=2";
+import {createCalibration} from "./calibration.js";
+import {judgeWindow} from "./timing.js?v=2";
 
 const $=id=>document.getElementById(id);
 const MODES=[["learn","Comprendre"],["place","Poser"],["link","Enchaîner"],["travel","Voyager"],["groove","Jouer en rythme"]];
@@ -21,7 +22,8 @@ const sink=()=>S.output==="midi"?midiOut:audio;
 const timingOf=()=>store.timing[S.output];
 let series=[S.key],at=0,step=0,results=[null,null,null],checked=null,clean=true,given=[],credit="",streak=0,praise="",recent=[];
 const touched=new Set();
-let run=null,report=null,cal=null,error="";
+let run=null,report=null,error="";
+const cal=createCalibration({session,player,store,sink,output:()=>S.output,onChange:()=>render()}),help=createHelp({tabs:MODES,help:HELP,onGo:id=>setMode(id)});
 const spoken=k=>k.replace(/m$/,"")+(isMinor(k)?" mineur":" majeur");
 const playedText=(chord,list)=>describePlayed(list,chord.key,{root:chord.rootPc,bass:chord.rootless?chord.rootPc:null});
 const notes=()=>[...new Set([...session.held,...touched])].sort((a,b)=>a-b);
@@ -63,15 +65,15 @@ function act(list){
 }
 session.subscribe({
  onNotes(list,added,time,fresh){
-  if(cal){if(added)calHit(time);return}
+  if(cal.active){if(added)cal.hit(time);return}
   if(run){run.history.push({t:time-run.start-run.offset,notes:list,added:fresh});return paintKeys()}
   if(added){recent=notes();praise="";if(checked&&!checked.ok)checked=null}
   if(!list.length&&checked?.ok)advance();
   render();
  },
  onPedal(){
-  if($("helpBox").open)return $("helpBox").close();
-  if(cal||run)return;
+  if(help.closed())return;
+  if(cal.active||run)return;
   if(S.mode==="groove")return void startGroove();
   if(S.mode==="learn")return setMode("place");
   act(notes());
@@ -118,32 +120,6 @@ function finishGroove(mine){
  render();
 }
 
-// ---- Calage du retard
-function openCal(){player.stop();run=null;cal={hits:[],line:null,start:Infinity};$("calResult").textContent=session.link==="connected"?"":"Connecte d’abord le piano.";$("calStart").disabled=session.link!=="connected";$("calStart").textContent="Lancer les clics";calDots();$("calibration").showModal()}
-function calDots(){$("calDots").innerHTML=Array.from({length:12},(_,i)=>"<i"+(i<4?' style="opacity:.5"':"")+"></i>").join("")}
-async function startCal(){
- const line=countInTimeline(80);cal={hits:[],line,start:Infinity};calDots();$("calStart").disabled=true;$("calResult").textContent="Écoute les 4 premiers clics…";
- try{
-  cal.start=await player.play(sink(),line,{tail:700,onEnd:endCal,onTick(now){
-   const n=Math.floor(now/line.beat);$("calDots").children[n]?.classList.add("on");if(n===4&&cal&&!cal.hits.length)$("calResult").textContent="À toi : une note par clic."}});
- }catch{player.stop();$("calResult").textContent="Cette sortie ne répond pas.";$("calStart").disabled=false}
-}
-function calHit(time){if(cal.line)cal.hits.push(time-cal.start)}
-function endCal(){
- if(!cal?.line)return;
- const r=measureOffset(cal.line.clicks,cal.hits,cal.line.beat);cal.line=null;
- $("calStart").disabled=false;$("calStart").textContent="Refaire";
- if(!r.ok){$("calResult").textContent="Seulement "+r.count+" notes reconnues sur 8. Refais un essai, une note par clic.";return}
- const word={steady:"très régulier",fair:"assez régulier",unstable:"irrégulier"}[r.quality];
- $("calResult").textContent="Retard : "+r.offset+" ms, "+word+" (± "+r.spread+" ms)."+(r.quality==="unstable"?" Refais un essai : s’il reste irrégulier, change de sortie.":" C’est enregistré.");
- if(r.quality!=="unstable")store.set("timing",{[S.output]:{offset:r.offset,spread:r.spread}});
- render();
-}
-$("calStart").onclick=startCal;// L'événement « close » arrive en différé : ne rien arrêter si le jeu a déjà repris.
-function closeCal(){if(!cal)return;cal=null;player.stop();render()}
-$("calClose").onclick=()=>{$("calibration").close();closeCal()};
-$("calibration").addEventListener("close",closeCal);
-
 // ---- Affichage
 const keyboard=createKeyboard($("keyboard"),{base:[36,72],onKey(n){
  if(run||S.mode==="learn"||S.mode==="groove")return;
@@ -159,7 +135,7 @@ const list=(host,items)=>host.replaceChildren(...items.map(([top,bottom,cls="",n
 function setMode(mode){set({mode});restart()}
 function markNotes(chord,midis,state){
  const names=new Map(chord.tones.map(t=>[t.pc,t]));
- return new Map([...midis].map(m=>{const [n,s]=Array.isArray(m)?m:[m,state],t=names.get(n%12);return [n,{state:s,name:t?t.name:noteInKey(n,chord.key),degree:t?t.degree:""}]}));
+ return new Map([...midis].map(m=>{const [n,s]=Array.isArray(m)?m:[m,state],t=names.get(n%12);return [n,{state:s,name:t?t.name:nameOn(chord,n),degree:t?t.degree:""}]}));
 }
 let lessonStep=0,lessonTimer=0;
 function paintKeys(){
@@ -246,7 +222,7 @@ function renderOptions(){
    $("tempo").oninput=e=>{$("tempoText").textContent=e.target.value};$("tempo").onchange=e=>set({tempo:Number(e.target.value)});
    $("output").value=S.output;$("output").onchange=e=>{set({output:e.target.value});sink().volume(S.volume);error="";render()};
    $("volume").oninput=e=>{set({volume:Number(e.target.value)});sink().volume(S.volume)};
-   $("faster").onchange=e=>set({faster:e.target.checked});$("calOpen").onclick=openCal;
+   $("faster").onchange=e=>set({faster:e.target.checked});$("calOpen").onclick=()=>{player.stop();run=null;cal.open()};
   }
  }else host.innerHTML=selects;
  if(many&&!keep){
@@ -285,14 +261,7 @@ function render(){
 $("level").replaceChildren(...LEVELS.map(l=>new Option(l.major.label,l.id)));$("level").value=S.level;
 $("level").onchange=e=>{set({level:e.target.value});lessonStep=0;restart()};
 $("tonality").querySelectorAll("button").forEach(b=>b.onclick=()=>{set({key:(b.dataset.t==="minor"?toMinor:toMajor)(S.key)});lessonStep=0;restart()});
-$("help").onclick=()=>{
- if(run){player.stop();run=null;render()}
- const h=HELP[S.mode],fill=(host,tag,items)=>host.replaceChildren(...items.map(t=>{const e=document.createElement(tag);e.textContent=t;return e}));
- $("helpTitle").textContent=MODES.find(m=>m[0]===S.mode)[1];fill($("helpSteps"),"li",h.steps);$("helpNext").textContent=h.next;
- $("helpTabs").replaceChildren(...MODES.map(([id,title])=>{const b=document.createElement("button"),t=document.createElement("b");b.type="button";t.textContent=title;b.append(t,HELP[id].line);if(id===S.mode)b.setAttribute("aria-current","true");b.onclick=()=>{$("helpBox").close();setMode(id)};return b}));
- $("helpBox").showModal();$("helpBox").scrollTop=0;
-};
-$("helpClose").onclick=()=>$("helpBox").close();
+$("help").onclick=()=>{if(run){player.stop();run=null;render()}help.show(S.mode)};
 $("connect").onclick=()=>session.connect();
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&run){player.stop();run=null;render()}});
 addEventListener("resize",()=>{run?paintKeys():render()});

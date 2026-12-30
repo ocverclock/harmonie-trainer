@@ -277,3 +277,9 @@ Copier ce bloc **à chaque jalon significatif** et le compléter avec des élém
 - II–V–I mineur, nom de l'accord joué après une erreur, aide par onglet, clavier de trois octaves, correcteur tolérant (aussi dans « Piano en direct »).
 - Vérifié : `npm test` et les 10 scripts Chromium, piano simulé. **Non vérifié** : au piano réel.
 - Validation demandée : fusion dans `main`.
+- **Suite** : fusionné et publié (a567fea), contrôles GitHub réussis.
+
+### 2026-12-30 — Mes grilles en boucle (branche `claude/grilles`)
+- Nouvelle page `grilles.html` ; correcteur étendu à tous les types d'accords (`familyChord`) ; calage et aide sortis dans des modules communs.
+- Vérifié : `npm test` et les 11 scripts Chromium, piano simulé. **Non vérifié** : au piano réel, son jamais écouté.
+- Validation demandée : fusion dans `main`.

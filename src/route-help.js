@@ -16,3 +16,28 @@ export const HELP={
   steps:["La première fois, touche « Caler le retard ».","Lance avec la pédale de gauche ou « Démarrer ». Après 4 temps, joue chaque accord pendant sa mesure. Le I dure deux mesures.","Ne valide pas à la pédale : l’accord est lu tout seul. Le bilan arrive à la fin.","Garde la tierce et la septième, le reste est libre : avec ou sans neuvième, avec ou sans fondamentale."],
   next:"Si tu perds le fil, baisse le tempo ou reviens à Voyager."}
 };
+export const GRID_HELP={
+ write:{line:"Joue ou choisis les accords de ta grille, mesure par mesure.",
+  steps:["Choisis la tonalité du morceau : elle donne le nom des accords et leurs degrés.","Joue un accord avec sa fondamentale à la basse, puis appuie sur la pédale de gauche : il s’écrit et on passe à la mesure suivante.","Mauvais nom ? Touche une autre lecture proposée. Tu peux aussi choisir l’accord à l’écran.","Deux accords dans une mesure : choisis « ½ mesure ». Même accord que la mesure d’avant : touche « Répéter »."],
+  next:"Touche une mesure pour la corriger. Tout est enregistré au fur et à mesure sur cet appareil."},
+ slow:{line:"Joue ta grille à ton rythme, sans tempo.",
+  steps:["Joue l’accord en surbrillance et valide avec la pédale de gauche.","Si c’est juste, relâche : on passe à l’accord suivant.","« Montrer un exemple » affiche une position possible sur le clavier.","« À chaque tour » permet de changer de tonalité quand la grille est finie."],
+  next:"Tierce et septième suffisent pour être juste, le reste est libre."},
+ loop:{line:"La grille tourne avec basse et batterie. Joue par-dessus.",
+  steps:["Lance avec la pédale de gauche ou « Démarrer ». Après 4 temps, la grille défile.","Joue chaque accord pendant sa durée, sans valider. Un accord que tu ne joues pas n’est pas une faute.","Pour improviser une mélodie, décoche « Vérifier mes accords »."],
+  next:"À l’arrêt, tu vois les accords à revoir."}
+};
+export function createHelp({tabs,help,onGo}){
+ const box=document.createElement("dialog"),$=id=>box.querySelector("#"+id);box.id="helpBox";box.setAttribute("aria-labelledby","helpTitle");
+ box.innerHTML='<h2 id="helpTitle"></h2><ol id="helpSteps"></ol><p id="helpNext"></p><h3>Les onglets</h3><div id="helpTabs"></div><div class="line"><button id="helpClose" type="button" class="main">J’ai compris</button></div>';
+ document.body.append(box);$("helpClose").onclick=()=>box.close();
+ return {
+  closed(){if(!box.open)return false;box.close();return true}, // la pédale ferme l'aide
+  show(current){
+   const h=help[current];$("helpTitle").textContent=tabs.find(m=>m[0]===current)[1];$("helpNext").textContent=h.next;
+   $("helpSteps").replaceChildren(...h.steps.map(t=>{const e=document.createElement("li");e.textContent=t;return e}));
+   $("helpTabs").replaceChildren(...tabs.map(([id,title])=>{const b=document.createElement("button"),t=document.createElement("b");b.type="button";t.textContent=title;b.append(t,help[id].line);if(id===current)b.setAttribute("aria-current","true");b.onclick=()=>{box.close();onGo(id)};return b}));
+   box.showModal();box.scrollTop=0;
+  }
+ };
+}

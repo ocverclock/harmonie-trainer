@@ -36,6 +36,7 @@ const TYPES=[
  ["m6/9","1 ♭3 5 6 9"],["m(maj9)","1 ♭3 5 7 9"],["7♭9♭13","1 3 5 ♭7 ♭9 ♭13"],["7♭9♭13","1 3 ♭7 ♭9 ♭13"],["m11♭5","1 ♭3 ♭5 ♭7 11"],["m9♭5","1 ♭3 ♭5 ♭7 9"],
  ["m11","1 ♭3 5 ♭7 9 11"],["m11","1 ♭3 5 ♭7 11"],["9sus4","1 4 5 ♭7 9"],["6/9","1 3 5 6 9"],["add9","1 3 5 9"],["m(add9)","1 ♭3 5 9"],["sus2","1 2 5"]
 ].map(([suffix,text])=>{const tones=text.split(" ").map(parse);return {suffix,tones,pcs:tones.map(t=>t.semitones)}});
+export const SUFFIXES=[...new Set(TYPES.map(t=>t.suffix))];
 const DOMINANT=/^(7|9|13)/;
 const same=(set,list)=>set.size===list.length&&list.every(x=>set.has(x));
 

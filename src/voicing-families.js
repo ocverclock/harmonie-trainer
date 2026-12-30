@@ -1,6 +1,6 @@
 // II–V–I majeur et mineur : ce qu'un accord doit contenir, peut contenir, et des exemples à mouvement court.
 // Une tonalité mineure s'écrit avec un « m » : "C" majeur, "Cm" mineur.
-import {buildTones,noteInKey,pitchOf,romanOf} from "./chord-name.js?v=2";
+import {buildChord,buildTones,noteInKey,pitchOf,romanOf} from "./chord-name.js?v=3";
 const mod=n=>((n%12)+12)%12;
 export const isMinor=key=>key.endsWith("m");
 export const LEVELS=[
@@ -32,8 +32,37 @@ export function chordAt(levelId,key,index){
   rootFree:!rootless||mode==="minor"&&index===0, // m7♭5 : doubler la fondamentale est la disposition usuelle
   right:pick((data.right||data.need)[index])};
 }
+// N'importe quel accord d'une grille : notes admises et notes exigées selon sa famille.
+export function familyChord(pc,suffix,key,{rootless=false}={}){
+ const root=noteInKey(mod(pc),key),own=buildChord(root,suffix).tones,has=d=>own.some(t=>t.degree===d);
+ let colors,core,free=false;
+ if(has("♭♭7"))[colors,core,free]=["1 ♭3 ♭5 ♭♭7 7 9 11 ♭13","♭3 ♭5 ♭♭7",true];
+ else if(has("♭5"))[colors,core,free]=["1 ♭3 ♭5 ♭7 9 11 ♭13",has("♭7")?"♭3 ♭7":"♭3 ♭5",true];
+ else if(has("♯5"))[colors,core,free]=["1 3 ♯5 ♭7 9 ♯11","3 ♯5",true];
+ else if(has("4"))[colors,core,free]=["1 4 5 ♭7 9 ♭9 13 3",has("♭7")?"4 ♭7":"4",!has("♭7")];
+ else if(has("2"))[colors,core,free]=["1 2 5 6 ♭7 7","2",true];
+ else if(has("3")&&has("♭7"))[colors,core]=["1 3 5 ♭7 9 ♭9 ♯9 ♯11 13 ♭13","3 ♭7"];
+ else if(has("♭7"))[colors,core]=["1 ♭3 5 ♭7 9 11 13","♭3 ♭7"];
+ else{
+  const third=has("♭3")?"♭3":"3",top=has("7")?"7":has("6")?"6":"";free=!top;
+  colors=third==="3"?"1 3 5 7 6 9 ♯11":"1 ♭3 5 6 7 ♭7 9 11";core=(third+" "+top).trim();
+ }
+ const tones=buildTones(root,colors),pick=d=>tones.find(t=>t.degree===d),tonic=!has("♭7")&&!has("♭♭7");
+ const swap=t=>tonic&&["6","7"].includes(t.degree)?{...t,or:["6","7",...(pick("♭3")?["♭7"]:[])].filter(d=>d!==t.degree).map(pick)}:t;
+ core=core.split(" ").map(pick).map(swap);
+ const rest=own.map(o=>tones.find(t=>t.pc===o.pc)).filter(t=>!["1","5"].includes(t.degree)&&!core.some(c=>c.pc===t.pc||c.or?.some(o=>o.pc===t.pc)));
+ const middle=rest.at(-1)||tones.find(t=>/^[♭♯]?5$/.test(t.degree));
+ const right=[...new Map([core[0],middle,core.at(-1),tones[0]].map(t=>[t.pc,t])).values()].slice(0,3);
+ const roman=romanOf({root,suffix},key);
+ return {key,root,rootPc:mod(pc),suffix,symbol:root+suffix,roman:roman.text,secondary:roman.secondary,tones,core,need:[...core,...rest],rootless,rootFree:!rootless||free,right};
+}
 // Degré d'une note étrangère à l'accord, pour la comparer à celle attendue.
 const FOREIGN=["1","♭9","9","♭3","3","11","♭5","5","♭13","13","♭7","7"];
+// Orthographe vue depuis l'accord : C♯ sur un la, pas D♭.
+export function nameOn(chord,midi){
+ const name=buildTones(chord.root,FOREIGN[mod(midi-chord.rootPc)])[0].name;
+ return name.length>2?noteInKey(midi,chord.key):name;
+}
 // Tierce et septième font l'accord : elles seules sont exigées. Une couleur absente ou ajoutée n'est jamais une faute,
 // seulement un conseil. relaxed (jeu en rythme) : la fondamentale peut aussi manquer.
 const has=(played,t)=>played.has(t.pc)||t.or?.some(o=>played.has(o.pc));
@@ -56,7 +85,7 @@ export function gradeVoicing(chord,midis,{relaxed=false}={}){
  if(doubled)tips.push("La basse joue déjà "+chord.root+", tu peux l’enlever");
  if(aim.length)tips.push("Pour l’enrichir : "+aim.map(tell).join(", "));
  if(missing.length)messages.push("Il manque "+missing.map(tell).join(", "));
- if(extra.length)messages.push("En trop : "+[...new Set(extra.map(m=>noteInKey(m,chord.key)+" ("+FOREIGN[mod(m-chord.rootPc)]+")"))].join(", "));
+ if(extra.length)messages.push("En trop : "+[...new Set(extra.map(m=>nameOn(chord,m)+" ("+FOREIGN[mod(m-chord.rootPc)]+")"))].join(", "));
  if(bassWrong)messages.push(chord.root+" doit être la note la plus grave");
  const end=list=>list.join(". ")+(list.length?".":""),ok=!missing.length&&!extra.length&&!bassWrong;
  return {ok,complete:ok&&!aim.length&&!doubled,marks,missing,extra,aim,bassWrong,message:end(messages),tip:ok?end(tips):""};
@@ -67,10 +96,11 @@ export function creditedLevel(levelId,key,three){
  return tries.find(id=>three.every((notes,i)=>gradeVoicing(chordAt(id,key,i),notes,{relaxed:true}).complete))||null;
 }
 // Exemple jouable : fondamentale à gauche, main droite au plus près de l'accord précédent.
-export function exampleCadence(levelId,key){
+export const exampleCadence=(levelId,key)=>leadVoices([0,1,2].map(index=>chordAt(levelId,key,index)));
+export function leadVoices(chords){
  let before=null;
- return [0,1,2].map(index=>{
-  const chord=chordAt(levelId,key,index),pcs=chord.right.map(t=>t.pc),options=[];
+ return chords.map(chord=>{
+  const pcs=chord.right.map(t=>t.pc),options=[];
   for(let start=0;start<pcs.length;start++)for(let base=before?48:50;base<=(before?70:66);base++){
    if(mod(base)!==pcs[start])continue;
    const ordered=[...pcs].sort((a,b)=>mod(a-pcs[start])-mod(b-pcs[start]));

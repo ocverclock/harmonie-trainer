@@ -1,0 +1,266 @@
+import {midiSession,linkText} from "./midi-session.js?v=2";
+import {createPedalPanel} from "./pedal-panel.js?v=2";
+import {createKeyboard} from "./live-keyboard.js?v=3";
+import {SUFFIXES,noteInKey,pitchOf,describePlayed} from "./chord-name.js?v=3";
+import {familyChord,gradeVoicing,nameOn,leadVoices,isMinor,keysOf,toMajor,toMinor} from "./voicing-families.js?v=3";
+import {createRouteStore} from "./route-store.js";
+import {createGridStore,expandGrid,writeChord,readings,keyFrom} from "./grid-store.js";
+import {swingTimeline,createAudioSink,createMidiSink,createPlayer} from "./backing.js?v=3";
+import {judgeWindow} from "./timing.js?v=2";
+import {createCalibration} from "./calibration.js";
+import {GRID_HELP,createHelp} from "./route-help.js?v=2";
+
+const $=id=>document.getElementById(id);
+const MODES=[["write","Écrire"],["slow","À ton rythme"],["loop","En boucle"]];
+const MOVES={same:["même tonalité",0],tone:["descendre d’un ton",-2],fourth:["monter d’une quarte",5],half:["monter d’un demi-ton",1]};
+const COMMON=["maj7","6","7","m7","m7♭5","°7","m6","7♭9","7sus4"];
+const label=s=>s===""?"majeur (triade)":s==="m"?"mineur (triade)":s;
+const storage=(()=>{try{localStorage.length;return localStorage}catch{return {getItem:()=>null,setItem(){}}}})();
+const route=createRouteStore(storage),store=createGridStore(storage); // le calage et la sortie son sont communs avec la page II–V–I
+const S={mode:"slow",move:"same",tours:"0",bass:"band",check:true,example:false,half:false,...store.settings};
+if(!MODES.some(m=>m[0]===S.mode))S.mode="slow";if(!MOVES[S.move])S.move="same";
+const output=()=>route.settings.output==="midi"?"midi":"audio";
+const session=midiSession(),player=createPlayer(),audio=createAudioSink(),midiOut=createMidiSink(()=>session.output());
+const sink=()=>output()==="midi"?midiOut:audio,volume=()=>Number(route.settings.volume)||.8;
+const cal=createCalibration({session,player,store:route,sink,output,onChange:()=>render()}),help=createHelp({tabs:MODES,help:GRID_HELP,onGo:id=>setMode(id)});
+const set=values=>{Object.assign(S,values);store.settings={...S};store.save()};
+
+let key=store.grid.key,items=[],examples=[],at=0,checked=null,praise="",recent=[],marks={};
+let cursor={bar:0,slot:0},last=null,run=null,report=null,error="",notice="";
+const touched=new Set(),notes=()=>[...new Set([...session.held,...touched])].sort((a,b)=>a-b);
+const rootless=()=>S.bass==="band";
+const said=(chord,list)=>describePlayed(list,chord.key,{root:chord.rootPc,bass:chord.rootless?chord.rootPc:null});
+
+function load(){items=expandGrid(store.grid,{key,rootless:rootless()});examples=leadVoices(items.map(i=>i.chord));at=0;checked=null;marks={};touched.clear();recent=[]}
+function restart(){player.stop();run=null;report=null;error="";praise="";last=null;keyboard.reset();load();render()}
+function setMode(mode){set({mode});key=store.grid.key;cursor={bar:store.grid.bars.length,slot:0};notice="";restart()}
+const mark=(item,state)=>item.cells.forEach(c=>{marks[c]=state});
+
+// ---- Écrire
+function write(chord,options=[]){
+ const from={...cursor};cursor=writeChord(store.grid,cursor,{p:chord.p,s:chord.s},S.half);store.grid.best=0;
+ last={from,options};notice=store.save()?"":"Enregistrement impossible sur cet appareil.";touched.clear();recent=[];load();render();
+}
+function reread(chord){ // corrige l'accord qui vient d'être écrit, sans bouger le curseur
+ const {bar,slot}=last.from;store.grid.bars[bar][slot]={p:chord.p,s:chord.s};store.save();load();render();
+}
+function writePlayed(list){
+ const options=readings(list,store.grid.key);
+ if(options.length)write(options[0],options);else{notice="Accord non reconnu. Joue au moins fondamentale, tierce et septième, ou choisis-le à l’écran.";last=null;render()}
+}
+
+// ---- À ton rythme
+function advance(){
+ const done=items[at];mark(done,checked.ok&&marks[done.cells[0]]!=="bad"?"ok":"bad");praise=checked.chord.symbol+" juste.";checked=null;touched.clear();recent=[];
+ if(at<items.length-1){at++;return}
+ const wrong=Object.values(marks).includes("bad");key=keyFrom(key,MOVES[S.move][1]);load();
+ praise=(wrong?"Tour terminé":"Tour sans faute")+(S.move==="same"?".":", on continue en "+key+".");
+}
+function act(list){
+ if(S.mode==="write")return list.length?writePlayed(list):undefined;
+ if(!items.length)return;
+ if(!list.length){if(checked?.ok)advance();else if(checked){checked=null;touched.clear();recent=[]}return render()}
+ if(checked?.ok){if(checked.notes.join()===list.join())return;const keep=[...touched];advance();keep.forEach(n=>touched.add(n))}
+ const chord=items[at].chord;praise="";
+ checked={...gradeVoicing(chord,list,{relaxed:true}),notes:list,chord};if(!checked.ok)mark(items[at],"bad");
+ render();
+}
+session.subscribe({
+ onNotes(list,added,time,fresh){
+  if(cal.active){if(added)cal.hit(time);return}
+  if(run){if(S.check)run.history.push({t:time-run.start-run.offset,notes:list,added:fresh});return paintKeys()}
+  if(added){recent=notes();praise="";notice="";if(checked&&!checked.ok)checked=null}
+  if(!list.length&&checked?.ok)advance();
+  render();
+ },
+ onPedal(){
+  if(help.closed()||cal.active||run)return;
+  if(S.mode==="loop")return void toggleLoop();
+  act(notes());
+ },
+ onChange(){render()}
+});
+
+// ---- En boucle
+async function toggleLoop(){
+ if(run)return finish(run);
+ if(!items.length)return;
+ if(output()==="midi"&&session.link!=="connected"){error="Connecte le piano pour utiliser ses sons.";return render()}
+ error="";report=null;
+ const beats=store.grid.bars.length*4,tempo=store.grid.tempo,tours=Number(S.tours)||Math.ceil(45*tempo/beats),list=[];let k=key; // « sans fin » : 45 minutes préparées
+ for(let c=0;c<tours;c++){expandGrid(store.grid,{key:k,rootless:rootless()}).forEach((item,i)=>list.push({...item,tour:c,first:i===0}));k=keyFrom(k,MOVES[S.move][1])}
+ const line=swingTimeline(list,{tempo,bass:rootless()}),offset=route.timing[output()]?.offset||0;
+ const mine=run={line,offset,start:Infinity,history:[],done:0,judged:[],home:key,now:-1,beat:-1,tour:0,beats,tempo};marks={};
+ try{sink().volume(volume());const start=await player.play(sink(),line,{tail:offset+250,onTick:tick,onEnd:()=>finish(mine)});if(run===mine)run.start=start}
+ catch{player.stop();run=null;error=output()==="midi"?"Le piano n’a pas de sortie MIDI utilisable. Choisis l’autre son.":"Le son n’a pas pu démarrer. Réessaie."}
+ render();
+}
+function tick(elapsed){
+ if(!run)return;
+ const {line:{beat,chords}}=run,heard=elapsed-run.offset;let dirty=false;
+ while(run.done<chords.length&&heard>chords[run.done].end-beat/2+120){
+  const c=chords[run.done++];if(!S.check)continue;
+  const r=judgeWindow(run.history,c.t-beat/2,c.end-beat/2,n=>gradeVoicing(c.chord,n,{relaxed:true}));
+  run.history=run.history.filter(h=>h.t>=c.end-beat/2);
+  if(r.played){run.judged.push({...r,chord:c.chord,bar:c.bar,tour:c.tour});if(c.tour===run.tour)mark(c,r.ok?"ok":"bad")}
+  else run.judged.push({played:false,tour:c.tour});
+  dirty=true;
+ }
+ const now=chords.findIndex(c=>heard<c.end),b=Math.floor(heard/beat);
+ if(b!==run.beat){run.beat=b;[...$("beats")?.children||[]].forEach((d,i)=>d.classList.toggle("on",b>=0&&b%4===i));dirty=true}
+ if(now!==-1&&now!==run.now){
+  const c=chords[now];if(c.tour!==run.tour){run.tour=c.tour;marks={}}
+  if(c.chord.key!==key){key=c.chord.key;items=expandGrid(store.grid,{key,rootless:rootless()});examples=leadVoices(items.map(i=>i.chord))}
+  run.now=now;dirty=true;
+ }
+ if(dirty)paintLoop();
+}
+function finish(mine){
+ if(run!==mine)return;
+ player.stop();run=null;if(key!==mine.home){key=mine.home;marks={};load()}
+ const played=mine.judged.filter(j=>j.played),good=played.filter(j=>j.ok).length,weak=new Map(),size=items.length;
+ for(const j of played){const id=(j.bar+1)+"|"+j.chord.suffix,w=weak.get(id)||{total:0,bad:0};w.total++;if(!j.ok){w.bad++;w.last=j}weak.set(id,w)}
+ const tours=[...Array(mine.tour+1).keys()].filter(t=>{const l=mine.judged.filter(j=>j.tour===t);return l.length===size&&l.every(j=>j.ok)}).length;
+ const record=tours>0&&mine.tempo>store.grid.best;if(record){store.grid.best=mine.tempo;store.save()}
+ report=S.check?{played:played.length,good,tours,record,tempo:mine.tempo,weak:[...weak.values()].filter(w=>w.bad).sort((a,b)=>b.bad-a.bad).slice(0,6)}:null;
+ render();
+}
+
+// ---- Affichage
+const keyboard=createKeyboard($("keyboard"),{base:[36,72],onKey(n){
+ if(run||S.mode==="loop")return;
+ if(touched.has(n))touched.delete(n);else{touched.add(n);praise="";notice="";if(checked&&!checked.ok)checked=null}
+ recent=notes();render();
+}});
+const panel=createPedalPanel($("pedal"),session,{showConnect:false,offlineHint:"Sans piano : touche les notes à l’écran, puis le bouton.",
+ onAction:()=>act(checked?[]:notes().length?notes():recent)});
+const el=(tag,text,props={})=>Object.assign(document.createElement(tag),{textContent:text,...props});
+function paintKeys(){
+ const chord=run?run.line.chords[Math.max(0,run.now)].chord:S.mode==="write"?null:checked?.chord||items[at]?.chord;
+ const names=new Map((chord?.tones||[]).map(t=>[t.pc,t])),k=chord?.key||store.grid.key;let shown=notes().map(n=>[n,"held"]);
+ if(checked)shown=[...checked.marks];
+ else if(!shown.length&&S.example&&chord&&S.mode!=="write"){const e=examples.find(x=>x.chord.symbol===chord.symbol);if(e)shown=e.midis.map(n=>[n,"missing"])}
+ keyboard.show(new Map(shown.map(([n,state])=>{const t=names.get(n%12);return [n,{state,name:t?t.name:chord?nameOn(chord,n):noteInKey(n,k),degree:t?t.degree:""}]})));
+}
+function paintBars(current){
+ const grid=store.grid,shift=pitchOf(key)-pitchOf(grid.key),writing=S.mode==="write",host=$("bars");
+ const cell=(chord,b,slot,half)=>{
+  const id=b+"."+slot,button=el("button","",{type:"button",className:half?"half":""}),c=chord&&familyChord(chord.p+shift,chord.s,key);
+  button.append(el("b",c?c.symbol:"%"),el("span",c?c.roman:""));button.dataset.s=marks[id]||"";
+  button.setAttribute("aria-label","Mesure "+(b+1)+(half?", accord "+(slot+1):"")+" : "+(c?c.symbol:"répète l’accord précédent"));
+  if(writing?cursor.bar===b&&cursor.slot===slot:current===id)button.setAttribute("aria-current","true");
+  button.onclick=()=>{
+   if(run)return;
+   if(writing){cursor={bar:b,slot};last=null;notice=""}
+   else if(S.mode==="slow"){const i=items.findIndex(x=>x.cells.includes(id));if(i>=0){at=i;checked=null;praise="";touched.clear();recent=[]}}
+   render();
+  };
+  return button;
+ };
+ const nodes=grid.bars.map((bar,b)=>{const d=el("div","",{className:"bar"});d.append(...(bar.length>1?bar.map((c,i)=>cell(c,b,i,true)):[cell(bar[0],b,0,false)]));return d});
+ if(writing&&grid.bars.length<64){const d=el("div","",{className:"bar"}),b=el("button","+",{type:"button"});b.setAttribute("aria-label","Nouvelle mesure");if(cursor.bar>=grid.bars.length)b.setAttribute("aria-current","true");b.onclick=()=>{cursor={bar:grid.bars.length,slot:0};last=null;render()};d.append(b);nodes.push(d)}
+ const top=host.scrollTop;host.replaceChildren(...nodes);host.scrollTop=top;
+ const now=host.querySelector("[aria-current]"); // défilement limité à la grille, la page ne bouge pas
+ if(now){const a=now.getBoundingClientRect(),h=host.getBoundingClientRect();if(a.bottom>h.bottom)host.scrollTop+=a.bottom-h.bottom+(run?a.height:0);else if(a.top<h.top)host.scrollTop-=h.top-a.top}
+}
+function paintChord(chord,next){
+ $("symbol").textContent=chord?chord.symbol:"…";
+ $("roman").textContent=chord?[chord.roman+" en "+chord.key,chord.secondary,next?"ensuite "+next.symbol:""].filter(Boolean).join(" · "):"";
+}
+function paintLoop(){
+ const {chords}=run.line,n=Math.max(0,run.now),c=chords[n],bar=Math.max(0,Math.floor((run.beat-4)/4))%store.grid.bars.length,half=run.beat>=4&&run.beat%4>=2&&store.grid.bars[bar].length>1?1:0;
+ paintBars(bar+"."+half);paintChord(c.chord,chords[n+1]?.chord);
+ const j=run.judged.at(-1),bad=run.beat>=4&&j?.played&&!j.ok;
+ $("tones").replaceChildren();$("played").textContent=bad?said(j.chord,j.notes).replace("Tu joues","Tu as joué"):"";
+ $("feedback").dataset.ok=!bad;$("feedback").textContent=run.beat<4?"Décompte…":bad?j.chord.symbol+" : "+j.message:"";
+ paintKeys();
+}
+const options=(select,list,value)=>{select.replaceChildren(...list.map(([v,t])=>new Option(t,v)));select.value=value};
+function field(text,node){const l=el("label",text);l.append(node);return l}
+const select=(id,list,value,change)=>{const s=el("select","",{id});options(s,list,value);s.onchange=()=>change(s.value);return s};
+const button=(id,text,click,className="")=>el("button",text,{id,type:"button",onclick:click,className});
+const row=(...nodes)=>{const d=el("div","",{className:"line"});d.append(...nodes);return d};
+const check=(id,text,name)=>field(text,el("input","",{id,type:"checkbox",checked:!!S[name],onchange(e){set({[name]:e.target.checked});render()}}));
+const more=(title,...nodes)=>{const d=el("details","",{open:!!S.more});d.append(el("summary",title,{onclick:()=>set({more:!d.open})}),...nodes);return d};
+let picked={p:null,s:"maj7"};
+function writeOptions(){
+ const grid=store.grid,minor=isMinor(grid.key),there=grid.bars[cursor.bar]?.[cursor.slot],chosen=there||{p:picked.p??pitchOf(grid.key),s:picked.s};
+ const relabel=k=>{grid.key=key=k;store.save();load();render()};
+ const name=el("input","",{id:"name",type:"text",value:grid.name,maxLength:40,onchange(e){grid.name=e.target.value.trim()||"Sans nom";store.save();render()}});
+ const root=select("root",[...Array(12).keys()].map(p=>[p,noteInKey(p,grid.key)]),chosen.p,()=>{picked={p:Number(root.value),s:type.value}});
+ const type=select("type",[...COMMON,...SUFFIXES.filter(s=>!COMMON.includes(s))].map(s=>[s,label(s)]),chosen.s,()=>{picked={p:Number(root.value),s:type.value}});
+ return [field("Nom",name),
+  field("Tonalité",row(select("key",keysOf(minor).map(k=>[k,k]),grid.key,relabel),select("keyMode",[["major","majeur"],["minor","mineur"]],minor?"minor":"major",v=>relabel((v==="minor"?toMinor:toMajor)(grid.key))))),
+  field("Durée",select("half",[["0","1 mesure"],["1","½ mesure"]],S.half?"1":"0",v=>set({half:v==="1"}))),
+  el("hr",""),el("p","Sans jouer : choisis l’accord."),row(root,type),button("put","Écrire l’accord",()=>write({p:Number(root.value),s:type.value})),
+  row(button("repeat","Répéter (%)",()=>{if(!cursor.bar)return;grid.bars[cursor.bar]=[];cursor={bar:cursor.bar+1,slot:0};last=null;store.save();load();render()}),
+   button("drop","Supprimer la mesure",()=>{if(cursor.bar<grid.bars.length)grid.bars.splice(cursor.bar,1);else grid.bars.pop();while(grid.bars.length&&!grid.bars[0].length)grid.bars.shift();cursor={bar:Math.min(cursor.bar,grid.bars.length),slot:0};last=null;grid.best=0;store.save();load();render()})),
+  more("Gérer les grilles",row(button("new","Nouvelle grille",()=>{store.add({name:"Nouvelle grille",key:grid.key,tempo:100,bars:[]});setMode("write")}),button("copy","Dupliquer",()=>{store.add({...grid,name:(grid.name+" (copie)").slice(0,40)});setMode("write")})),
+  row(button("remove","Supprimer la grille",()=>{if(confirm("Supprimer « "+grid.name+" » ?")){store.remove();setMode("write")}})),
+  row(button("export","Exporter",()=>{const a=el("a","",{href:URL.createObjectURL(new Blob([store.export()],{type:"application/json"})),download:"mes-grilles.json"});a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}),
+   button("import","Importer",()=>{const f=el("input","",{type:"file",accept:".json,application/json"});f.onchange=async()=>{const r=store.import(await f.files[0].text());if(r.added)setMode("write");notice=r.added?r.added+" grille(s) ajoutée(s).":r.found?"Ces grilles sont déjà là.":"Aucune grille lisible dans ce fichier.";render()};f.click()})))];
+}
+function playOptions(){
+ const grid=store.grid,minor=isMinor(grid.key),t=route.timing[output()];
+ const shared=[field("Tonalité",select("key",keysOf(minor).map(k=>[k,k]),key,k=>{key=k;restart()})),
+  field("À chaque tour",select("move",Object.entries(MOVES).map(([id,[text]])=>[id,text]),S.move,v=>set({move:v}))),
+  field("Basse",select("bass",[["band","accompagnement"],["me","je la joue"]],S.bass,v=>{set({bass:v});restart()})),check("example","Montrer un exemple","example")];
+ if(S.mode==="slow")return shared;
+ const beats=el("div","",{id:"beats"});beats.append(...[0,1,2,3].map(()=>el("i","")));
+ const go=button("go",run?"Arrêter":"Démarrer",toggleLoop,"main");go.disabled=!items.length;
+ if(run)return [beats,go,el("p",S.check?"Joue chaque accord pendant sa durée.":"Improvise, rien n’est vérifié.")];
+ const adjust=[el("p",t?"Retard calé : "+t.offset+" ms (± "+t.spread+").":"Retard pas encore calé pour cette sortie.",{className:t?"":"warn"}),button("calOpen",t?"Refaire le calage":"Caler le retard",()=>{player.stop();cal.open()})];
+ const value=el("b",String(grid.tempo)),range=(id,min,max,step,v,input,change)=>el("input","",{id,type:"range",min,max,step,value:v,oninput:input,onchange:change});
+ const tempo=field("Tempo",range("tempo",50,220,5,grid.tempo,e=>{value.textContent=e.target.value},e=>{grid.tempo=Number(e.target.value);store.save()}));tempo.append(value);
+ return [beats,go,el("p","Ou appuie sur la pédale de gauche."),tempo,...shared.slice(0,2),shared[3],...(t?[]:adjust),more("Autres réglages",field("Tours",select("tours",[["0","sans fin"],["1","1"],["2","2"],["4","4"]],S.tours,v=>set({tours:v}))),shared[2],check("check","Vérifier mes accords","check"),
+  field("Son",select("output",[["audio","tablette ou audio Bluetooth"],["midi","sons du piano"]],output(),v=>{route.set("settings",{output:v});error="";render()})),
+  field("Volume",range("volume",.1,1,.1,volume(),e=>{route.set("settings",{volume:Number(e.target.value)});sink().volume(volume())})),
+  ...(t?adjust:[]))];
+}
+function paintReport(){
+ const many=report.played>1?"s":"",box=$("report"),ul=el("ul","");
+ ul.append(...report.weak.map(w=>{const li=el("li","");li.append(el("b","Mesure "+(w.last.bar+1)+", "+w.last.chord.symbol+(S.move==="same"?"":" en "+w.last.chord.key)),el("span"," : raté "+w.bad+" fois sur "+w.total+". "+said(w.last.chord,w.last.notes).replace("Tu joues","Tu as joué")+". "+w.last.message));return li}));
+ box.replaceChildren(el("h2",report.played?report.good+" accord"+(report.good>1?"s":"")+" juste"+(report.good>1?"s":"")+" sur "+report.played+" joué"+many+" à "+report.tempo:"Aucun accord joué"),
+  el("p",[report.tours?report.tours+(report.tours>1?" tours complets":" tour complet")+" sans faute.":"",report.record?"Nouveau record : "+report.tempo+".":"",report.weak.length?"À revoir :":""].filter(Boolean).join(" ")),ul);
+}
+let drawn="";
+function render(){
+ const grid=store.grid,writing=S.mode==="write";
+ document.body.dataset.link=session.link;$("connectText").textContent=linkText(session);
+ $("modes").replaceChildren(...MODES.map(([id,t])=>{const b=button("",t,()=>setMode(id));b.dataset.mode=id;b.setAttribute("aria-pressed",S.mode===id);return b}));
+ $("goal").firstElementChild.textContent=GRID_HELP[S.mode].line;
+ options($("grid"),store.grids.map((g,i)=>[i,g.name]),store.at);$("grid").disabled=!!run;
+ $("info").textContent=(grid.bars.length>1?grid.bars.length+" mesures":grid.bars.length+" mesure")+(grid.best?" · sans faute à "+grid.best:"");
+ // Ne pas reconstruire un champ que l'on est en train de modifier.
+ const view=[S.mode,!!run,store.at].join();
+ if(view!==drawn||!$("options").contains(document.activeElement)||!["text","range"].includes(document.activeElement.type))$("options").replaceChildren(...(drawn=view,writing?writeOptions():playOptions()),...(error?[el("p",error,{className:"warn"})]:[]));
+ $("pedal").hidden=S.mode==="loop";$("report").hidden=!report||!!run;$("play").hidden=!!report&&!run;$("readings").replaceChildren();
+ if(run)return paintLoop();
+ const feedback=$("feedback");delete feedback.dataset.ok;feedback.textContent="";$("played").textContent="";$("tones").replaceChildren();
+ let now="",action="Valider",disabled=!checked&&!notes().length&&!recent.length;
+ if(writing){
+  paintBars();const list=notes(),read=list.length?readings(list,grid.key):[],shown=read[0]||(last&&grid.bars[last.from.bar]?.[last.from.slot])||grid.bars[cursor.bar]?.[cursor.slot];
+  paintChord(shown&&familyChord(shown.p,shown.s,grid.key));
+  if(!shown)$("roman").textContent=list.length?"Accord non reconnu":"Mesure "+(cursor.bar+1)+" à écrire";
+  feedback.textContent=notice||(last&&!list.length?"Écrit mesure "+(last.from.bar+1)+".":"");
+  if(last&&!list.length&&last.options.length>1){
+   $("readings").append(el("span","Ces notes se lisent aussi :"),...last.options.filter(o=>o.p!==shown.p||o.s!==shown.s).map(o=>button("",familyChord(o.p,o.s,grid.key).symbol+(o.rootless?" sans fondamentale":""),()=>reread(o))));
+  }
+  now=list.length?"Garde l’accord et appuie à gauche pour l’écrire.":"Joue l’accord de la mesure "+(cursor.bar+1)+".";action="Écrire l’accord joué";
+ }else if(S.mode==="slow"){
+  const item=items[at];paintBars(item?.cells[0]);paintChord(item?.chord,items[at+1]?.chord);
+  if(!item){feedback.textContent="Cette grille est vide. Ouvre « Écrire ».";disabled=true}
+  else if(checked){
+   $("tones").replaceChildren(...checked.chord.need.map(t=>{const li=el("li","");li.append(el("b",t.name),el("span",t.degree+(t.or?" ou "+t.or[0].degree:"")));return li}));
+   $("played").textContent=checked.ok?"":said(checked.chord,checked.notes)+".";feedback.dataset.ok=checked.ok;feedback.textContent=checked.ok?("Juste. "+checked.tip).trim():checked.message;
+   now=checked.ok?"Relâche les touches pour continuer.":"Corrige l’accord, puis appuie de nouveau.";action=checked.ok?"Continuer":"Réessayer";
+  }else{if(praise)feedback.dataset.ok=true;feedback.textContent=praise;now=notes().length?"Garde l’accord et appuie à gauche pour valider.":"Joue "+item.chord.symbol+(rootless()?", avec ou sans fondamentale.":".")}
+ }else{paintBars();if(report)paintReport();else{paintChord(items[0]?.chord,items[1]?.chord);feedback.textContent=items.length?"":"Cette grille est vide. Ouvre « Écrire »."}}
+ panel.show({now,action,disabled});paintKeys();
+}
+$("grid").onchange=e=>{store.pick(Number(e.target.value));setMode(S.mode)};
+$("connect").onclick=()=>session.connect();
+$("help").onclick=()=>{if(run)finish(run);help.show(S.mode)};
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&run)finish(run)});
+addEventListener("resize",()=>{run?paintLoop():render()});
+setMode(S.mode);

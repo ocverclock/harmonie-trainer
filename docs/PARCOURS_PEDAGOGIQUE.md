@@ -88,4 +88,11 @@ Les identifiants des 89 exercices et la progression enregistrée sont conservés
 - Après une validation fausse, l'écran nomme l'accord réellement joué (« Tu joues C9 »), aussi dans « Piano en direct » et dans le bilan en rythme.
 - « Je fais quoi ? » explique l'onglet et compare les cinq ; une phrase reste visible en permanence. Raison : l'utilisateur n'avait pas compris seul que Voyager sert à changer de tonalité sans tempo.
 - Clavier limité à trois octaves (C2–C5) sur cet écran, agrandi seulement si l'on joue plus loin. L'utilisateur travaille **en portrait**.
-- Limites : majeur et mineur ne se mélangent pas encore dans une même série ; suivi séparé (`harmonie-route-v1`), pas encore inclus dans « Exporter mes progrès » ; pas de test d'entrée ni de nouvel accueil.
+- Limites : suivi séparé (`harmonie-route-v1`), pas encore inclus dans « Exporter mes progrès » ; pas de test d'entrée ni de nouvel accueil.
+
+## Mes grilles : ce qui est codé (`grilles.html`)
+- **Écrire** : jouer l'accord puis pédale de gauche, ou le choisir à l'écran. Mesure entière ou demi-mesure, répétition, autres lectures proposées (« Cmaj9 sans fondamentale »).
+- **À ton rythme** : la grille accord par accord, sans tempo, avec un exemple facultatif au clavier.
+- **En boucle** : basse et batterie, sans fin ou 1, 2, 4 tours, changement de tonalité à chaque tour. Un accord non joué n'est pas une faute ; la vérification se coupe pour improviser. Bilan par mesure et record de tempo sans faute.
+- Quatre exemples : II–V–I majeur et mineur, blues en fa, blues mineur, anatole. Export et import en fichier.
+- Limites : 4/4 seulement, deux accords par mesure au plus, 64 mesures, pas de renversement ni d'accord sur basse étrangère, pas de reprises ni de fins 1 et 2. La correction porte sur les accords, pas sur le rythme.
