@@ -1,11 +1,11 @@
 # Plan : entrée MIDI (étapes 1 et 2)
 
-30 décembre 2026. Proposition à valider, rien n'est codé.
+30 décembre 2026. Validé par l'utilisateur. **Étapes 1 à 3 codées** (page `piano.html`), essai sur la tablette à faire ; étape 4 non commencée.
 
 ## Geste de validation
 - L'accord proposé est l'ensemble des touches **physiquement enfoncées** au moment où l'on appuie sur la **pédale de gauche** (attendue en CC 67, à confirmer sur le CLP-775).
-- Déclenchement une seule fois, au passage de la valeur sous 64 à 64 ou plus.
-- Pédale sans aucune note tenue : après correction, passe à l'exercice suivant ; avant correction, ne fait rien.
+- Déclenchement une seule fois par appui : enfoncée à partir de 64, relâchée sous 40.
+- Pédale sans aucune note tenue : si l'accord était juste, passe au suivant ; s'il était faux, permet de réessayer ; avant correction, ne fait rien.
 - La pédale de droite (CC 64) est ignorée pour la correction.
 - Secours : bouton « Valider » à l'écran, qui prend les dernières notes tenues ensemble. Pas de validation automatique au temps.
 - La pédale de validation est réglable (« Appuie sur la pédale à utiliser »).
@@ -26,3 +26,10 @@ Notes hors de la plage 48-83 : signalées par un message, jamais ignorées en si
 ## Contrôles
 - Les 85 tests existants restent verts ; nouveaux tests pour les modules 1 et 2.
 - Essai réel sur la tablette par l'utilisateur avant l'étape 4.
+
+## Affichage
+- Le fonctionnement de la pédale reste visible en permanence : dessin des trois pédales, consigne qui change selon le moment, confirmation de réception.
+- Nouveau clavier (`src/live-keyboard.js`) : tenue, juste (✓), en trop (×), manquante (+), avec nom et degré sur la touche. La couleur n'est jamais le seul repère.
+- Il remplacera l'ancien clavier des autres écrans à l'étape 4.
+- Jeu libre : la pédale note l'accord dans une grille avec ses degrés, conservée sur l'appareil.
+- Limite : un voicing sans fondamentale est nommé d'après les notes jouées (F A C E = Fmaj7, pas Dm9).

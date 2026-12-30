@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'index.html'
+      - 'piano.html'
+      - 'tests/live-piano-browser.mjs'
       - 'src/**'
       - 'tests/browser-smoke.mjs'
       - 'tests/voice-leading-browser.mjs'
@@ -16,6 +18,8 @@ on:
     branches: [main]
     paths:
       - 'index.html'
+      - 'piano.html'
+      - 'tests/live-piano-browser.mjs'
       - 'src/**'
       - 'tests/browser-smoke.mjs'
       - 'tests/voice-leading-browser.mjs'
@@ -51,3 +55,4 @@ jobs:
           node tests/voicing-a-b-browser.mjs
           node tests/cadence-transpositions-browser.mjs
           node tests/inversion-lessons-browser.mjs
+          node tests/live-piano-browser.mjs

@@ -1,6 +1,6 @@
 # Feuille de route : piano MIDI et « prof en direct »
 
-Dernière mise à jour : 30 décembre 2026. **Rien de ce document n'est encore codé.**
+Dernière mise à jour : 30 décembre 2026. **Étapes 1 et 2 codées** dans `piano.html`, à essayer sur la tablette ; le reste n'est pas commencé.
 
 ## Décisions de l'utilisateur
 - Base : `harmonie-trainer`. Objectif : **harmonie jazz** (pas l'harmonie classique).
@@ -44,4 +44,4 @@ Dernière mise à jour : 30 décembre 2026. **Rien de ce document n'est encore c
 Celles de [`AGENT_WORK_LOG.md`](AGENT_WORK_LOG.md) : branche dédiée, compte rendu, aucune fusion dans `main` sans validation explicite.
 
 ## Prochaine action
-Rédiger le plan de l'entrée MIDI (étapes 1 et 2), à valider avant de coder.
+Essai de `piano.html` sur la tablette avec le CLP-775, en particulier la pédale de gauche. Ensuite, étape 3.

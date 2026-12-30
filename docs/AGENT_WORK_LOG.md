@@ -241,3 +241,9 @@ Copier ce bloc **à chaque jalon significatif** et le compléter avec des élém
 ### 2026-12-30 — Feuille de route MIDI (documentation seule)
 - Ajout de `docs/FEUILLE_DE_ROUTE_MIDI.md` et `CLAUDE.md`. Aucun code modifié, aucun test exécuté.
 - Fusion dans `main` validée par l'utilisateur le 30 décembre 2026.
+
+### 2026-12-30 — Page « Piano en direct » (branche `claude/entree-midi`)
+- Ajout de `piano.html`, `src/midi-input.js`, `src/chord-name.js`, `src/live-keyboard.js`, `src/live-piano.js` et `src/live-piano.css`. Seul changement aux écrans existants : un lien sur l'accueil.
+- Vérifié : `npm test` (100 tests) et les 8 scripts Chromium, dont `tests/live-piano-browser.mjs` avec un faux piano, en paysage, portrait et téléphone.
+- **Non vérifié** : tablette réelle, CLP-775, signal réel de la pédale de gauche.
+- Validation demandée : fusion dans `main`, nécessaire pour essayer la page en HTTPS sur GitHub Pages.
