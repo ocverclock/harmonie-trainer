@@ -49,7 +49,11 @@ Le correcteur exige aujourd'hui des notes exactes. Il doit accepter des **famill
 ## Accompagnement basse et batterie
 - Simple au départ : walking ou blanches à la basse, ride et charleston, tempo réglable, décompte.
 - **En rythme, la pédale ne valide plus** : l'accord est lu pendant sa mesure. Jugement par mesure, pas à la milliseconde, car le Bluetooth ajoute un retard.
-- Son sorti par la tablette. L'audio Bluetooth vers le piano est à éviter : retard trop grand.
+- Son par la tablette, ou par le piano en audio Bluetooth **avec calage** (idée de l'utilisateur). On joue avec ce qu'on entend : un retard constant se compense donc entièrement.
+- **Calage** : 4 clics de décompte, puis 8 clics sur lesquels on joue une note, à tempo lent. Le décalage retenu est la médiane des écarts, sans les ratés. Il est appliqué à la lecture MIDI et à l'affichage.
+- Afficher aussi la régularité : le calage corrige un retard constant, pas un retard qui varie. Refaire le calage si la sortie audio change.
+- À vérifier sur le matériel : audio Bluetooth et MIDI Bluetooth actifs en même temps sur le CLP-775.
+- Quand l'élève joue la basse à la main gauche, la basse de l'accompagnement se tait (batterie seule).
 - Piste à vérifier : envoyer la basse et la batterie en MIDI au CLP-775 pour utiliser ses propres sons.
 
 ## Grilles en boucle
@@ -57,7 +61,11 @@ Le correcteur exige aujourd'hui des notes exactes. Il doit accepter des **famill
 - Lecture en boucle avec l'accompagnement, transposition dans les 12 tonalités, export en fichier.
 
 ## Ordre de réalisation proposé
-1. **L'étape 1 en entier**, avec ses cinq temps, la roue et un accompagnement minimal. On juge la méthode sur une étape réelle avant d'en produire huit.
+1. **Le II–V–I majeur dans les 12 tonalités**, avec le rituel complet, la roue, le calage et l'accompagnement minimal. Un seul moteur, trois richesses de main droite, pour servir le débutant comme l'utilisateur :
+   - tierce et septième ;
+   - tierce, quinte, septième ;
+   - avec la neuvième.
+   Main gauche : la fondamentale. Ensuite, la basse passe à l'accompagnement et la main droite devient un voicing sans fondamentale : c'est l'entrée de l'étape 4.
 2. Nouvel accueil : un bouton « Continuer », la route, et « Explorer ».
 3. Correcteur par familles de voicings, puis étapes 2 à 4.
 4. Grilles personnelles en boucle.
@@ -66,5 +74,6 @@ Le correcteur exige aujourd'hui des notes exactes. Il doit accepter des **famill
 
 Les identifiants des 89 exercices et la progression enregistrée sont conservés.
 
-## À préciser avec l'utilisateur
-- Son niveau réel sur le II–V–I, pour fixer le point de départ.
+## Niveau de l'utilisateur
+- Joue déjà le II–V–I : basse à la main gauche, main droite jusqu'à la neuvième. Il entre donc par la troisième richesse, pas par l'étape 1.
+- Le parcours doit aussi servir à ceux qui n'ont pas ce niveau : les premières étapes restent, le test d'entrée permet de les sauter.
