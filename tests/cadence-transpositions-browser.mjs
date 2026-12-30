@@ -9,7 +9,7 @@ try{
   const page=await context.newPage(),errors=[];
   page.on("pageerror",err=>errors.push(err.message));
   await page.goto("http://127.0.0.1:8765/",{waitUntil:"networkidle"});
-  await page.getByRole("button",{name:"Atelier jazz : voix, oreille, harmonisation"}).click();
+  await page.locator("#openJazzLab").click();
   await page.locator('[data-lab-mode="voice"]').waitFor({state:"visible"});
   await page.locator('[data-lab-mode="voice"]').click();
   await page.locator("#cadenceTarget").waitFor({state:"visible"});

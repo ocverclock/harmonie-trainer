@@ -131,3 +131,4 @@ $("keyMode").onchange=e=>{
 $("connect").onclick=()=>midi.connect();
 addEventListener("resize",render);
 fillKeys();render();
+try{localStorage.setItem("harmonie-last-v1",JSON.stringify({page:"piano",at:new Date().toISOString()}))}catch{} // « Continuer » sur l'accueil

@@ -24,7 +24,7 @@ try{
    };
   });
   await page.goto("http://127.0.0.1:8765/",{waitUntil:"networkidle"});
-  await page.getByRole("button",{name:"Atelier jazz : voix, oreille, harmonisation"}).click();
+  await page.locator("#openJazzLab").click();
   await page.locator('[data-lab-mode="voice"]').waitFor({state:"visible"});
   await page.locator('[data-lab-mode="voice"]').click();
   const first=voiceStudies[0].frames[0];

@@ -3,19 +3,31 @@ import {createPedalPanel} from "./pedal-panel.js?v=2";
 import {createKeyboard,keep,withNext} from "./live-keyboard.js?v=4";
 import {describePlayed} from "./chord-name.js?v=3";
 import {LEVELS,levelOf,chordAt,gradeVoicing,nameOn,creditedLevel,exampleCadence,keySeries,keysOf,isMinor,toMajor,toMinor} from "./voicing-families.js?v=3";
-import {createRouteStore} from "./route-store.js";
+import {createRouteStore,visited} from "./route-store.js?v=2";
 import {buildTimeline,createAudioSink,createMidiSink,createPlayer} from "./backing.js?v=3";
-import {HELP,createHelp} from "./route-help.js?v=3";
+import {HELP,ROUTE_TABS as MODES,createHelp} from "./route-help.js?v=4";
 import {createCalibration} from "./calibration.js";
 import {judgeWindow} from "./timing.js?v=2";
 
 const $=id=>document.getElementById(id);
-const MODES=[["learn","Comprendre"],["place","Poser"],["link","Enchaîner"],["travel","Voyager"],["groove","Jouer en rythme"]];
-const ORDERS={chain:"le I devient le II",fifths:"cycle des quintes",shuffle:"au hasard",weak:"mes points faibles"};
+const ORDERS={chain:"le I devient le II",fifths:"cycle des quintes",shuffle:"au hasard",weak:"mes points faibles",review:"à réviser aujourd’hui"};
 const store=createRouteStore((()=>{try{localStorage.length;return localStorage}catch{return {getItem:()=>null,setItem(){}}}})());
 const S={level:"nine",key:"C",mode:"learn",order:"chain",count:3,tempo:90,output:"audio",volume:.8,faster:false,...store.settings};
 S.level=levelOf(S.level).id;if(!keysOf(isMinor(S.key)).includes(S.key))S.key="C";if(!ORDERS[S.order])S.order="chain";if(!MODES.some(m=>m[0]===S.mode))S.mode="learn";
 const set=values=>{Object.assign(S,values);store.set("settings",values)};
+// Liens de l'accueil : ?niveau=nine&ton=mineur&mode=travel&ordre=review
+const asked=new URLSearchParams(location.search);
+if(asked.size){
+ const want={};if(LEVELS.some(l=>l.id===asked.get("niveau")))want.level=asked.get("niveau");if(MODES.some(m=>m[0]===asked.get("mode")))want.mode=asked.get("mode");
+ if(asked.get("ordre")==="review")want.order="review";else if(S.order==="review")want.order="chain";
+ if(asked.get("ton"))want.key=(asked.get("ton")==="mineur"?toMinor:toMajor)(S.key);
+ set(want);history.replaceState(null,"",location.pathname);
+}
+visited({setItem:(k,v)=>localStorage.setItem(k,v)},"cadence");
+const nextSeries=from=>{
+ const due=S.order==="review"?store.due(S.level,keysOf(isMinor(S.key))):[];
+ return due.length?due.slice(0,S.count):keySeries(S.order==="review"?"weak":S.order,S.count,from,{weakness:k=>store.weakness(S.level,k)});
+};
 
 const session=midiSession(),player=createPlayer(),audio=createAudioSink(),midiOut=createMidiSink(()=>session.output());
 const sink=()=>S.output==="midi"?midiOut:audio;
@@ -33,7 +45,7 @@ const key=()=>series[at],current=()=>chordAt(S.level,key(),step);
 function restart(){
  keyboard.reset();
  player.stop();run=null;report=null;error="";kept=null;
- series=S.mode==="travel"||S.mode==="groove"?keySeries(S.order,S.count,S.key,{weakness:k=>store.weakness(S.level,k)}):[S.key];
+ series=S.mode==="travel"||S.mode==="groove"?nextSeries(S.key):[S.key];
  at=0;cadence();render();
 }
 function cadence(){step=0;results=[null,null,null];checked=null;clean=true;given=[];touched.clear();recent=[]}
@@ -52,7 +64,7 @@ function advance(){
  if(at<series.length-1){at++;cadence();praise=done+" "+(faultless?"sans faute":"terminé")+"."+credit+" Maintenant "+key()+"."}
  else{
   cadence();
-  if(S.mode==="travel"){series=keySeries(S.order,S.count,S.order==="chain"||S.order==="fifths"?done:S.key,{weakness:k=>store.weakness(S.level,k)});if(series.length>1&&series[0]===done)series=[...series.slice(1),series[0]];at=0}
+  if(S.mode==="travel"){series=nextSeries(S.order==="chain"||S.order==="fifths"?done:S.key);if(series.length>1&&series[0]===done)series=[...series.slice(1),series[0]];at=0}
   praise=(faultless?"Cadence sans faute":"Cadence terminée")+(S.mode==="travel"?". On continue en "+key()+".":", on recommence.")+credit;
  }
 }
@@ -87,7 +99,7 @@ async function startGroove(){
  if(player.playing){player.stop();run=null;return render()}
  if(session.link!=="connected"){error="Connecte le piano pour jouer en rythme.";return render()}
  error="";report=null;kept=null;results=[null,null,null];
- series=keySeries(S.order,S.count,S.key,{weakness:k=>store.weakness(S.level,k)});
+ series=nextSeries(S.key);
  const line=buildTimeline({keys:series,level:S.level,tempo:S.tempo,bass:levelOf(S.level).bass!=="toi"}),offset=timingOf()?.offset||0;
  const mine=run={line,offset,start:Infinity,history:[],done:0,now:-1,marks:[],beat:-1};
  try{

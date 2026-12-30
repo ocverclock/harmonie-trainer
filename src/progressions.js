@@ -1,6 +1,6 @@
 // Progressions à découvrir : une idée à la fois, toujours comparée à ce que l'on connaît déjà.
 // grid : ce que l'on joue ensuite. Par défaut, la version connue puis la nouvelle.
-import {parseBars} from "./grid-store.js?v=2";
+import {parseBars} from "./grid-store.js?v=3";
 const LIST=[
  {group:"Préparer un accord",items:[
   {id:"secondaire",title:"La dominante secondaire",key:"C",tempo:90,before:"Cmaj7|Am7|Dm7|G7",after:"Cmaj7|A7|Dm7|G7",

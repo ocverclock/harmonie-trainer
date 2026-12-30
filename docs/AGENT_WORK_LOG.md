@@ -292,3 +292,8 @@ Copier ce bloc **à chaque jalon significatif** et le compléter avec des élém
 - Vérifié : `npm test` et les 11 scripts Chromium, piano simulé. **Non vérifié** : au piano réel, son jamais écouté.
 - Validation demandée : fusion dans `main`.
 - **Suite** : fusion demandée par l'utilisateur, publié.
+
+### 2026-12-30 — Nouvel accueil (branche `claude/accueil`)
+- « Continuer », révisions du jour, route en sept étapes, « Explorer », sauvegarde et restauration de tout le suivi. Les niveaux de « Construire les accords » ont leur propre écran.
+- Vérifié : `npm test` et les 12 scripts Chromium, dont `tests/home-browser.mjs` (sauvegarde puis restauration sur un navigateur vide). **Non vérifié** : tablette réelle, fichier téléchargé sur Android.
+- Validation demandée : fusion dans `main`.

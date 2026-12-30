@@ -18,7 +18,7 @@ try{
   assert.match(await resource.getAttribute("rel"),/noopener/);
   assert.match(await resource.getAttribute("rel"),/noreferrer/);
   assert.match(await resource.innerText(),/Scale Designer/);
-  await page.getByRole("button",{name:"Atelier jazz : voix, oreille, harmonisation"}).click();
+  await page.locator("#openJazzLab").click();
   await page.locator(".lab-tile").first().waitFor({state:"visible",timeout:12000}).catch(async error=>{
    throw Error("Lab failed to load: "+errors.join(" | ")+"; page="+(await page.locator("main").innerText()).slice(0,400)+"; "+error.message);
   });
@@ -62,6 +62,7 @@ try{
   assert.ok(archive.events.some(x=>x.exerciseId.startsWith("jazzlab:")));
   assert.equal(await page.locator("#currJazzLab").count(),1);
   await page.getByRole("button",{name:"Accueil",exact:true}).click();
+  await page.locator("#openChords").click();
   await page.locator("#constructionSettings").waitFor({state:"visible"});
   assert.equal(await page.locator('[data-level]').count(),8);
   assert.equal(await page.locator('[data-difficulty]').count(),3);

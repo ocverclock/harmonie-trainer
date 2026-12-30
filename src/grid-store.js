@@ -15,7 +15,7 @@ export function cleanGrid(raw){
  const bars=raw.bars.slice(0,MAX_BARS).map(bar=>{const [a,b]=Array.isArray(bar)?bar.map(chord):[];return !a?(b?[b]:[]):bar.length>1?[a,b]:[a]});
  while(bars.length&&!bars[0].length)bars.shift();
  const key=typeof raw.key==="string"&&keysOf(isMinor(raw.key)).includes(raw.key)?raw.key:"C",number=(v,min,max,d)=>Number.isFinite(v)?Math.min(max,Math.max(min,Math.round(v))):d;
- return {name:String(raw.name||"Sans nom").slice(0,40),key,tempo:number(raw.tempo,50,220,100),best:number(raw.best,0,220,0),bars,...(typeof raw.from==="string"&&/^[a-z-]{1,30}$/.test(raw.from)?{from:raw.from}:{})};
+ return {name:String(raw.name||"Sans nom").slice(0,40),key,tempo:number(raw.tempo,50,220,100),best:number(raw.best,0,220,0),bars,...(typeof raw.from==="string"&&/^[a-z-]{1,30}$/.test(raw.from)?{from:raw.from}:{}),...(raw.clean===true?{clean:true}:{})};
 }
 export function createGridStore(storage){
  let data=null;try{data=JSON.parse(storage.getItem(STORE))}catch{}
@@ -27,7 +27,7 @@ export function createGridStore(storage){
   pick(i){store.at=Math.max(0,Math.min(store.grids.length-1,i));store.save()},
   add(grid){store.grids.push(cleanGrid(grid));store.pick(store.grids.length-1)},
   open(entry){const i=store.grids.findIndex(g=>g.from===entry.id);if(i<0)store.add(entry.grid);else store.pick(i)}, // progression de la bibliothèque
-  touch(){store.grid.best=0;delete store.grid.from}, // grille modifiée : ce n'est plus celle de la leçon
+  touch(){store.grid.best=0;delete store.grid.from;delete store.grid.clean}, // grille modifiée : ce n'est plus celle de la leçon
   remove(){store.grids.splice(store.at,1);if(!store.grids.length)store.grids=EXAMPLES();store.pick(store.at)},
   export:()=>JSON.stringify({format:STORE,grids:store.grids},null,1),
   import(text){

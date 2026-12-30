@@ -1,4 +1,6 @@
 // « Je fais quoi ? » : ce qu'on attend de l'élève dans chaque onglet.
+export const ROUTE_TABS=[["learn","Comprendre"],["place","Poser"],["link","Enchaîner"],["travel","Voyager"],["groove","Jouer en rythme"]];
+export const GRID_TABS=[["learn","Découvrir"],["write","Écrire"],["slow","À ton rythme"],["loop","En boucle"]];
 export const HELP={
  learn:{line:"Écoute la cadence et regarde les notes. Rien à réussir ici.",
   steps:["Choisis majeur ou mineur, puis la richesse de la main droite.","Touche « Écouter » : les trois accords s’affichent sur le clavier.","Touche un accord en haut pour le revoir aussi longtemps que tu veux."],
@@ -19,7 +21,7 @@ export const HELP={
 export const GRID_HELP={
  learn:{line:"Une progression à la fois, comparée à ce que tu connais déjà.",
   steps:["Touche « Écouter » sur la première ligne, puis sur la seconde. Recommence jusqu’à entendre la différence.","Touche un accord pour voir ses notes au clavier et comprendre son rôle.","« Jouer à mon rythme » ou la pédale de gauche : tu joues les deux versions à la suite, avec un exemple au clavier.","« En boucle » : même chose avec basse et batterie."],
-  next:"Suis l’ordre de la liste, chaque étape prépare la suivante. Un ✓ avec un tempo marque un tour joué sans faute en boucle."},
+  next:"Suis l’ordre de la liste, chaque étape prépare la suivante. Un ✓ marque une progression jouée sans faute, avec ton meilleur tempo si c’était en boucle."},
  write:{line:"Joue ou choisis les accords de ta grille, mesure par mesure.",
   steps:["Choisis la tonalité du morceau : elle donne le nom des accords et leurs degrés.","Joue un accord avec sa fondamentale à la basse, puis appuie sur la pédale de gauche : il s’écrit et on passe à la mesure suivante.","Mauvais nom ? Touche une autre lecture proposée. Tu peux aussi choisir l’accord à l’écran.","Deux accords dans une mesure : choisis « ½ mesure ». Même accord que la mesure d’avant : touche « Répéter »."],
   next:"Touche une mesure pour la corriger. Tout est enregistré au fur et à mesure sur cet appareil."},

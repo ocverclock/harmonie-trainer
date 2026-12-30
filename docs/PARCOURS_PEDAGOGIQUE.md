@@ -88,7 +88,16 @@ Les identifiants des 89 exercices et la progression enregistrée sont conservés
 - Après une validation fausse, l'écran nomme l'accord réellement joué (« Tu joues C9 »), aussi dans « Piano en direct » et dans le bilan en rythme.
 - « Je fais quoi ? » explique l'onglet et compare les cinq ; une phrase reste visible en permanence. Raison : l'utilisateur n'avait pas compris seul que Voyager sert à changer de tonalité sans tempo.
 - Clavier limité à trois octaves (C2–C5) sur cet écran, agrandi seulement si l'on joue plus loin. L'utilisateur travaille **en portrait**.
-- Limites : suivi séparé (`harmonie-route-v1`), pas encore inclus dans « Exporter mes progrès » ; pas de test d'entrée ni de nouvel accueil.
+- Suivi séparé (`harmonie-route-v1`), inclus dans la sauvegarde complète de l'accueil.
+
+## Accueil : ce qui est codé (`src/home.js`, `src/home-data.js`)
+- **Continuer** : rouvre la dernière page de travail, dans l'état où elle a été laissée.
+- **À réviser aujourd'hui** : tonalités ratées, puis celles réussies un autre jour, qu'une nouvelle réussite rend acquises. Ouvre « Voyager » avec l'ordre « à réviser aujourd'hui ».
+- **La route** en sept étapes, rien de verrouillé : tierce et septième, quatre sons, neuvième, mineur, sans fondamentale, progressions, grilles. À partir de six tonalités réussies, l'étape suivante est proposée. Une étape plus simple que le niveau joué est signalée « à passer si c'est déjà facile ».
+- **Premier passage** : trois points de départ au choix. C'est déclaratif, pas un test.
+- **Explorer** : les anciens écrans, inchangés, hors de la route.
+- **Ta sauvegarde** (`src/backup.js`) : un seul fichier pour tout ; restaurer complète sans rien effacer. Accepte aussi les anciens fichiers. Rappel après 14 jours.
+- Limite : les anciens écrans gardent leur habillage clair et leur propre suivi.
 
 ## Mes grilles : ce qui est codé (`grilles.html`)
 - **Découvrir** (`src/progressions.js`) : 13 progressions dans un ordre conseillé, chacune comparée à la version déjà connue : dominante secondaire, dominantes en chaîne, diminué de passage, IV mineur, backdoor, triton, ♭VI7 en mineur, II–V du substitut, anatole et substituts, Dameron, anatole enrichi, blues à la Parker, Coltrane. Raison : l'utilisateur a demandé ces progressions **sans les connaître** ; une grille sans explication ne suffisait pas.

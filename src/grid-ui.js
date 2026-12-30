@@ -2,18 +2,17 @@ import {midiSession,linkText} from "./midi-session.js?v=2";
 import {createPedalPanel} from "./pedal-panel.js?v=2";
 import {createKeyboard,keep,withNext} from "./live-keyboard.js?v=4";
 import {SUFFIXES,noteInKey,pitchOf,describePlayed} from "./chord-name.js?v=3";
-import {PROGRESSIONS,GROUPS} from "./progressions.js";
+import {PROGRESSIONS,GROUPS} from "./progressions.js?v=2";
 import {roleOf} from "./chord-role.js";
 import {familyChord,gradeVoicing,nameOn,leadVoices,isMinor,keysOf,toMajor,toMinor} from "./voicing-families.js?v=4";
-import {createRouteStore} from "./route-store.js";
-import {createGridStore,expandGrid,writeChord,readings,keyFrom} from "./grid-store.js?v=2";
+import {createRouteStore,visited} from "./route-store.js?v=2";
+import {createGridStore,expandGrid,writeChord,readings,keyFrom} from "./grid-store.js?v=3";
 import {swingTimeline,createAudioSink,createMidiSink,createPlayer} from "./backing.js?v=3";
 import {judgeWindow} from "./timing.js?v=2";
 import {createCalibration} from "./calibration.js";
-import {GRID_HELP,createHelp} from "./route-help.js?v=3";
+import {GRID_HELP,GRID_TABS as MODES,createHelp} from "./route-help.js?v=4";
 
 const $=id=>document.getElementById(id);
-const MODES=[["learn","Découvrir"],["write","Écrire"],["slow","À ton rythme"],["loop","En boucle"]];
 const MOVES={same:["même tonalité",0],tone:["descendre d’un ton",-2],fourth:["monter d’une quarte",5],half:["monter d’un demi-ton",1]};
 const COMMON=["maj7","6","7","m7","m7♭5","°7","m6","7♭9","7sus4"];
 const label=s=>s===""?"majeur (triade)":s==="m"?"mineur (triade)":s;
@@ -103,7 +102,7 @@ function paintLessonKeys(){
 function advance(){
  const done=items[at],{chord,tip}=checked,just={marks:keep(name(chord,[...checked.marks])),caption:chord.symbol+", que tu viens de jouer."};mark(done,checked.ok&&marks[done.cells[0]]!=="bad"?"ok":"bad");praise=(chord.symbol+" juste. "+tip).trim();checked=null;touched.clear();recent=[];
  if(at<items.length-1){at++;kept=just;return}
- const wrong=Object.values(marks).includes("bad");key=keyFrom(key,MOVES[S.move][1]);load();
+ const wrong=Object.values(marks).includes("bad");if(!wrong&&store.grid.from){store.grid.clean=true;store.save()}key=keyFrom(key,MOVES[S.move][1]);load();
  praise=(wrong?"Tour terminé":"Tour sans faute")+(S.move==="same"?".":", on continue en "+key+".");kept=just;
 }
 function act(list){
@@ -172,7 +171,7 @@ function finish(mine){
  const played=mine.judged.filter(j=>j.played),good=played.filter(j=>j.ok).length,weak=new Map(),size=items.length;
  for(const j of played){const id=(j.bar+1)+"|"+j.chord.suffix,w=weak.get(id)||{total:0,bad:0};w.total++;if(!j.ok){w.bad++;w.last=j}weak.set(id,w)}
  const tours=[...Array(mine.tour+1).keys()].filter(t=>{const l=mine.judged.filter(j=>j.tour===t);return l.length===size&&l.every(j=>j.ok)}).length;
- const record=tours>0&&mine.tempo>store.grid.best;if(record){store.grid.best=mine.tempo;store.save()}
+ const record=tours>0&&mine.tempo>store.grid.best;if(record)store.grid.best=mine.tempo;if(tours>0){store.grid.clean=true;store.save()}
  report=S.check?{played:played.length,good,tours,record,tempo:mine.tempo,weak:[...weak.values()].filter(w=>w.bad).sort((a,b)=>b.bad-a.bad).slice(0,6)}:null;
  render();
 }
@@ -281,8 +280,8 @@ function paintReport(){
 }
 let drawn="";
 function paintTopics(){
- const pick=$("topic"),best=p=>store.grids.find(g=>g.from===p.id)?.best,i=PROGRESSIONS.indexOf(topic());
- pick.replaceChildren(...GROUPS.map(g=>{const box=el("optgroup","");box.label=g.name;box.append(...g.items.map(p=>new Option((PROGRESSIONS.indexOf(p)+1)+". "+p.title+(best(p)?" ✓ "+best(p):""),p.id)));return box}));
+ const pick=$("topic"),seen=p=>{const g=store.grids.find(g=>g.from===p.id);return g?.best?" ✓ "+g.best:g?.clean?" ✓":""},i=PROGRESSIONS.indexOf(topic());
+ pick.replaceChildren(...GROUPS.map(g=>{const box=el("optgroup","");box.label=g.name;box.append(...g.items.map(p=>new Option((PROGRESSIONS.indexOf(p)+1)+". "+p.title+seen(p),p.id)));return box}));
  pick.value=S.topic;$("topicBack").disabled=i===0;$("topicNext").disabled=i===PROGRESSIONS.length-1;
 }
 const turn=step=>{openLesson(PROGRESSIONS[PROGRESSIONS.indexOf(topic())+step].id);keyboard.reset();render()};
@@ -330,4 +329,12 @@ $("connect").onclick=()=>session.connect();
 $("help").onclick=()=>{if(run)finish(run);help.show(S.mode)};
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)return;if(run)finish(run);if(timer){silence();render()}});
 addEventListener("resize",()=>{run?paintLoop():render()});
-setMode(S.mode);
+// Liens de l'accueil : ?mode=learn&sujet=triton, ou ?mode=loop&mienne=1 pour une grille personnelle.
+const asked=new URLSearchParams(location.search);
+if(asked.size){
+ if(MODES.some(m=>m[0]===asked.get("mode")))S.mode=asked.get("mode");
+ if(PROGRESSIONS.some(p=>p.id===asked.get("sujet")))S.topic=asked.get("sujet");
+ if(asked.get("mienne")&&store.grid.from){const i=store.grids.findIndex(g=>!g.from);if(i>=0)store.pick(i)}
+ history.replaceState(null,"",location.pathname);
+}
+visited(storage,"grilles");setMode(S.mode);

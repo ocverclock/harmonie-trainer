@@ -2,6 +2,7 @@ import {names,exercises,degrees,grade,sessionFor,secondary,validateBank} from ".
 import {PIANO_KEYS,PIANO_WIDTH,noteX} from "./piano-layout.js";
 import {constructionLevels,constructionDifficulties,difficultyOf,levelOf,demonstrationMidis} from "./practice-random.js?v=4";
 import {constructionSetupHTML} from "./construction-setup.js?v=1";
+import {renderHome} from "./home.js";
 import {constructionKeyState} from "./construction-feedback.js?v=1";
 
 const app=document.getElementById("app");
@@ -22,7 +23,7 @@ function keepConstructionChoice(){
  try{localStorage.setItem(constructionSettings,JSON.stringify({level,difficulty:constructionDifficulty}))}catch(e){}
 }
 function returnToConstruction(){
- screen="home";render();
+ screen="chords";render();
  app.querySelector("#constructionSettings")?.scrollIntoView({block:"start"});
 }
 function historicSessionLabel(s){
@@ -37,13 +38,14 @@ function readScores(){try{let a=JSON.parse(localStorage.getItem(storage)||"[]");
 function storeScores(a){try{localStorage.setItem(storage,JSON.stringify(a.slice(-100)));return true}catch(e){return false}}
 function button(label,id,kind,disabled){return '<button id="'+id+'" class="btn '+(kind||'quiet')+'"'+(disabled?' disabled':'')+'>'+label+'</button>'}
 function shell(body){
+ document.body.classList.remove("hub");
  app.innerHTML='<div class="wrap"><header class="top"><div class="brand"><span>♫</span> Harmonie Trainer</div><nav class="nav" aria-label="Navigation">'+
  ['home:Accueil','course:Parcours','jazz:Atelier jazz','secondary:II–V–I secondaires','voicings:Mes voicings','quiz:Accords','stats:Progression'].map(function(item){
-  let parts=item.split(":");return '<button data-nav="'+parts[0]+'" class="'+(screen===parts[0]?'active':'')+'">'+parts[1]+'</button>';
+  let parts=item.split(":");return '<button data-nav="'+parts[0]+'" class="'+(screen===parts[0]||parts[0]==="quiz"&&["chords","result"].includes(screen)?'active':'')+'">'+parts[1]+'</button>';
  }).join("")+'</nav></header><main>'+body+'</main><footer class="footer">Prototype pédagogique — aucune donnée transmise. Les scores sont stockés sur cet appareil.</footer></div>';
  app.querySelectorAll("[data-nav]").forEach(function(b){b.onclick=function(){
   let n=b.dataset.nav;
-  if(n==="quiz"){screen="home";render()}else if(n==="voicings"){beginVoicing()}else if(n==="course"){beginCourse()}else if(n==="jazz"){beginJazzLab()}else{screen=n;render()}
+  if(n==="quiz"){returnToConstruction()}else if(n==="voicings"){beginVoicing()}else if(n==="course"){beginCourse()}else if(n==="jazz"){beginJazzLab()}else{screen=n;render()}
  }});
 }
 function piano(chosen,highlight,live,voices=[],embedded=false,solo=-1,selectionMode="pitchClass",voicePalette=[],constructionCorrection=null){
@@ -86,21 +88,13 @@ async function play(midis){
  }catch(err){return false}
 }
 function noteLabel(n){return names[n%12]}
+function openSecondaryQuiz(){screen="secondary";secondaryIndex=0;choice=-1;revealed=false;activeFrame=0;isolated=-1;render()}
 function home(){
- let a=readScores();
- shell('<section class="card"><div class="eyebrow">Harmonie en pratique</div><h1>Comprendre les accords.<br>Voir comment les voix bougent.</h1><p class="muted">Réponds d’abord à une question pour trouver le II–V–I secondaire. Ensuite, découvre la solution en couleurs, avec les traits de déplacement au-dessus du clavier.</p>'+
- '<div class="row">'+button("Parcours complet d’harmonisation","openCourse","primary")+button("Identifier les II–V–I (QCM)","openSecondary","quiet")+button("Construire mes voicings","openVoicings","quiet")+button("Atelier jazz : voix, oreille, harmonisation","openJazzLab","quiet")+button("Construire les accords","openChords","quiet")+'</div>'+
- '<div class="row" style="margin-top:12px"><a class="btn primary" href="./cadence.html" style="text-decoration:none">II–V–I dans les 12 tonalités (MIDI)</a><a class="btn primary" href="./grilles.html" style="text-decoration:none">Progressions et grilles en boucle (MIDI)</a><a class="btn quiet" href="./piano.html" style="text-decoration:none">Piano en direct (MIDI)</a></div>'+
- '<p class="subtle">Outil complémentaire externe : <a href="https://ethanhein.com/scaledesigner.html" target="_blank" rel="noopener noreferrer" aria-label="Ouvrir Scale Designer d’Ethan Hein dans un nouvel onglet">Scale Designer — explorer et écouter les gammes et accords ↗</a></p>'+
- '<p class="subtle">Pratique au piano : <a href="https://pianoml.org/" target="_blank" rel="noopener noreferrer" aria-label="Ouvrir PianoML dans un nouvel onglet">PianoML — partitions et exercices avec clavier MIDI ↗</a></p></section>'+
- '<section class="card"><h2>Un vrai clavier interactif</h2><p class="muted">Touches blanches et noires superposées comme sur un piano. L’affichage s’adapte au téléphone et à la tablette.</p>'+
- piano(new Set(),[],false)+'</section>'+
- constructionSetupHTML(level,constructionDifficulty,a.length,escapeText));
- document.getElementById("openCourse").onclick=function(){beginCourse()};
- document.getElementById("openSecondary").onclick=function(){screen="secondary";secondaryIndex=0;choice=-1;revealed=false;activeFrame=0;isolated=-1;render()};
- document.getElementById("openChords").onclick=returnToConstruction;
- document.getElementById("openVoicings").onclick=function(){beginVoicing()};
- document.getElementById("openJazzLab").onclick=()=>beginJazzLab();
+ renderHome(app,{open:{course:()=>beginCourse(),jazz:()=>beginJazzLab(),voicings:()=>beginVoicing(),secondary:openSecondaryQuiz,chords:returnToConstruction,stats:()=>{screen="stats";render()}}});
+}
+function chords(){
+ shell(constructionSetupHTML(level,constructionDifficulty,readScores().length,escapeText)+
+ '<section class="card"><h2>Écouter une note</h2>'+piano(new Set(),[],false)+'</section>');
  app.querySelectorAll("[data-difficulty]").forEach(function(b){b.onclick=function(){constructionDifficulty=b.dataset.difficulty;keepConstructionChoice();returnToConstruction()}});
  app.querySelectorAll("[data-level]").forEach(function(b){b.onclick=function(){level=Number(b.dataset.level);keepConstructionChoice();returnToConstruction()}});
  document.getElementById("startConstruction").onclick=function(){start(level)};
@@ -246,7 +240,7 @@ function resetSecondary(){choice=-1;revealed=false;activeFrame=0;isolated=-1;les
 function stats(){
  const a=readScores();let v=[];let c={mastered:0,total:"…"};try{const records=JSON.parse(localStorage.getItem("harmonie-voicing-results-v1")||"[]");v=Array.isArray(records)?records:[]}catch(e){}
  try{const mod=JSON.parse(localStorage.getItem("harmonie-parcours-v1")||"{}");c.mastered=Object.values(mod).filter(x=>x?.correct).length}catch(e){}
- shell('<section class="card"><h2>Ma progression</h2><p class="muted">Sessions enregistrées uniquement sur cet appareil.</p>'+
+ shell('<section class="card"><h2>Ma progression</h2><p class="muted">Sessions enregistrées uniquement sur cet appareil. Le suivi du II–V–I et des grilles est sur l’accueil.</p>'+
  '<h3>Parcours d’harmonisation</h3><p>'+c.mastered+' / <span id="stats-course-total">'+c.total+'</span> exercices maîtrisés</p>'+button('Ouvrir le parcours','goCourseFromStats','primary')+
  '<h3>Construction des accords</h3><p>'+a.length+' session(s)</p><p>'+(a.length?a.slice(-10).reverse().map(function(s){return historicSessionLabel(s)+(s.familyId?' : '+s.score+'/100':'')}).join(' · '):'Aucun résultat pour le moment.')+'</p>'+
  '<h3>Atelier jazz : conduites, oreille et réharmonisations</h3><p>La progression est conservée dans la sauvegarde JSON V2 du parcours.</p>'+button('Ouvrir l’atelier jazz','goJazzFromStats','quiet')+
@@ -255,10 +249,11 @@ function stats(){
  document.getElementById("goCourseFromStats").onclick=beginCourse;
  document.getElementById("goJazzFromStats").onclick=()=>beginJazzLab();
  import("./curriculum.js").then(module=>{const x=app.querySelector("#stats-course-total");if(x)x.textContent=String(module.TOTAL_EXERCISES)}).catch(()=>{});
- document.getElementById("eraseHistory").onclick=function(){if(confirm("Effacer toute la progression locale, y compris les exercices d’atelier jazz ? Exporte d’abord une sauvegarde depuis Parcours si tu veux conserver ces données.")){storeScores([]);try{localStorage.removeItem("harmonie-voicing-results-v1");localStorage.removeItem("harmonie-parcours-v1");localStorage.removeItem("harmonie-progress-v2")}catch(e){}stats()}};
+ document.getElementById("eraseHistory").onclick=function(){if(confirm("Effacer ces résultats : parcours, accords, voicings et atelier jazz ? Tes tonalités II–V–I et tes grilles ne sont pas touchées. Fais d’abord une sauvegarde depuis l’accueil si tu veux garder ces données.")){storeScores([]);try{localStorage.removeItem("harmonie-voicing-results-v1");localStorage.removeItem("harmonie-parcours-v1");localStorage.removeItem("harmonie-progress-v2")}catch(e){}stats()}};
 }
 function render(){
- if(screen==="home")home();else if(screen==="quiz")quiz();else if(screen==="secondary")secondaryView();else if(screen==="voicings"){if(voicingUI)voicingUI.render();else beginVoicing();}else if(screen==="course"){if(courseUI)courseUI.render();else beginCourse();}else if(screen==="jazz"){if(jazzLabUI)jazzLabUI.render();else beginJazzLab();}else if(screen==="result")results();else stats();
+ if(screen==="home")home();else if(screen==="chords")chords();else if(screen==="quiz")quiz();else if(screen==="secondary")secondaryView();else if(screen==="voicings"){if(voicingUI)voicingUI.render();else beginVoicing();}else if(screen==="course"){if(courseUI)courseUI.render();else beginCourse();}else if(screen==="jazz"){if(jazzLabUI)jazzLabUI.render();else beginJazzLab();}else if(screen==="result")results();else stats();
 }
+window.addEventListener("pageshow",function(e){if(e.persisted&&screen==="home")render()}); // retour arrière : relire le suivi
 window.addEventListener("resize",function(){clearTimeout(resizeHandle);resizeHandle=setTimeout(function(){if(screen==="secondary"&&revealed)secondaryView();else if(screen==="voicings"&&voicingUI)voicingUI.render()},140)});
 render();
