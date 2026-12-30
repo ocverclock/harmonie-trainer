@@ -247,3 +247,9 @@ Copier ce bloc **à chaque jalon significatif** et le compléter avec des élém
 - Vérifié : `npm test` (100 tests) et les 8 scripts Chromium, dont `tests/live-piano-browser.mjs` avec un faux piano, en paysage, portrait et téléphone.
 - **Non vérifié** : tablette réelle, CLP-775, signal réel de la pédale de gauche.
 - Validation demandée : fusion dans `main`, nécessaire pour essayer la page en HTTPS sur GitHub Pages.
+
+### 2026-12-30 — Enchaînement au relâchement (branche `claude/enchainement-relachement`)
+- Essai de l'utilisateur sur tablette et CLP-775 : réussi, pédale de gauche comprise.
+- Après un accord validé juste, relâcher toutes les touches passe au suivant. Un accord faux ne fait jamais avancer.
+- Vérifié : `npm test` et `tests/live-piano-browser.mjs` (piano simulé, trois formats).
+- Validation demandée : fusion dans `main`.

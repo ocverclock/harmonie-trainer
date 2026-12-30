@@ -1,11 +1,12 @@
 # Plan : entrée MIDI (étapes 1 et 2)
 
-30 décembre 2026. Validé par l'utilisateur. **Étapes 1 à 3 codées** (page `piano.html`), essai sur la tablette à faire ; étape 4 non commencée.
+30 décembre 2026. Validé par l'utilisateur. **Étapes 1 à 3 codées** (page `piano.html`), essai réussi sur la tablette avec le CLP-775, pédale de gauche comprise ; étape 4 non commencée.
 
 ## Geste de validation
 - L'accord proposé est l'ensemble des touches **physiquement enfoncées** au moment où l'on appuie sur la **pédale de gauche** (attendue en CC 67, à confirmer sur le CLP-775).
 - Déclenchement une seule fois par appui : enfoncée à partir de 64, relâchée sous 40.
-- Pédale sans aucune note tenue : si l'accord était juste, passe au suivant ; s'il était faux, permet de réessayer ; avant correction, ne fait rien.
+- Accord juste : le **relâchement de toutes les touches** passe à l'accord suivant, sans nouvel appui (demande de l'utilisateur).
+- Accord faux : la correction reste affichée mains levées ; rejouer une note permet de réessayer.
 - La pédale de droite (CC 64) est ignorée pour la correction.
 - Secours : bouton « Valider » à l'écran, qui prend les dernières notes tenues ensemble. Pas de validation automatique au temps.
 - La pédale de validation est réglable (« Appuie sur la pédale à utiliser »).

@@ -15,14 +15,19 @@ try{
 function save(){try{localStorage.setItem(STORE,JSON.stringify(state))}catch{}}
 function keys(){return state.keyMode==="minor"?MINOR_KEYS:MAJOR_KEYS}
 
-let step=0,done=[false,false,false],checked=null,link="off",learning=false,pedalSeen=false,held=[],recent=[],lock=null;
+let step=0,done=[false,false,false],checked=null,link="off",learning=false,praise="",pedalSeen=false,held=[],recent=[],lock=null;
 const touched=new Set(); // touches de l'écran, pour essayer sans piano
 const notes=()=>[...new Set([...held,...touched])].sort((a,b)=>a-b);
 const midi=createMidiInput({
  pedal:state.pedal,
  onNotes(list){
   const added=list.some(n=>!held.includes(n));held=list;
-  if(added){recent=notes();if(checked&&!checked.ok)checked=null}
+  if(added){recent=notes();praise="";if(checked&&!checked.ok)checked=null}
+  // Accord validé juste puis toutes les touches relâchées : on enchaîne sans nouvel appui.
+  if(!list.length&&checked?.ok){
+   const message=step<2?checked.target.symbol+" juste.":"Cadence terminée, on recommence.";
+   next();praise=message;
+  }
   render();
  },
  onPedal(){pedalSeen=true;act(notes())},
@@ -36,9 +41,9 @@ const keyboard=createKeyboard($("keyboard"),{onKey(note){
 }});
 
 const same=(a,b)=>a.length===b.length&&a.every((x,i)=>x===b[i]);
-function restart(){step=0;done=[false,false,false];checked=null;touched.clear();recent=[]}
+function restart(){praise="";step=0;done=[false,false,false];checked=null;touched.clear();recent=[]}
 function next(){
- checked=null;touched.clear();recent=[];
+ checked=null;praise="";touched.clear();recent=[];
  if(step<2)step++;else restart();
 }
 // Appui sur la pédale : avec des notes on valide, sans note on avance ou on réessaie.
@@ -90,8 +95,9 @@ function render(){
    info=target.tones;feedback.dataset.ok=checked.ok;
    const missing=checked.missing.map(t=>t.name+" ("+t.degree+")"),extra=checked.extra.map(n=>noteInKey(n,tonic));
    feedback.textContent=checked.ok?"Juste. Renversement et octaves libres.":[missing.length?"Il manque "+missing.join(", "):"",extra.length?"En trop : "+[...new Set(extra)].join(", "):""].filter(Boolean).join(". ")+".";
-   now=checked.ok?(step<2?"Relâche tout et appuie : accord suivant. Ou joue-le directement, puis valide.":"Cadence terminée. Relâche tout et appuie pour recommencer."):"Corrige l’accord, puis appuie de nouveau.";
-  }else now=played.length?"Garde l’accord enfoncé et appuie à gauche pour valider.":"Plaque l’accord et garde les touches enfoncées.";
+   now=checked.ok?(step<2?"Relâche les touches : accord suivant.":"Cadence terminée. Relâche les touches pour recommencer."):"Corrige l’accord, puis appuie de nouveau.";
+  }else if(praise){feedback.dataset.ok=true;feedback.textContent=praise}
+  if(!checked)now=played.length?"Garde l’accord enfoncé et appuie à gauche pour valider.":"Plaque l’accord et garde les touches enfoncées.";
  }
  list($("tones"),info.map(t=>[t.name,t.degree]));
  const byPitch=new Map(info.map(t=>[t.pc,t]));
