@@ -297,3 +297,4 @@ Copier ce bloc **à chaque jalon significatif** et le compléter avec des élém
 - « Continuer », révisions du jour, route en sept étapes, « Explorer », sauvegarde et restauration de tout le suivi. Les niveaux de « Construire les accords » ont leur propre écran.
 - Vérifié : `npm test` et les 12 scripts Chromium, dont `tests/home-browser.mjs` (sauvegarde puis restauration sur un navigateur vide). **Non vérifié** : tablette réelle, fichier téléchargé sur Android.
 - Validation demandée : fusion dans `main`.
+- **Suite** : fusion demandée par l'utilisateur, publié.
