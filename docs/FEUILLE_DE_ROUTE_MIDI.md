@@ -9,6 +9,9 @@ Dernière mise à jour : 30 décembre 2026. **Rien de ce document n'est encore c
 - Afficher le **nom de l'accord** et les **degrés**. Portée : plus tard, si utile.
 - Mémoriser la progression. Git sert au partage ; un usage local risque de devenir nécessaire.
 - Usage non commercial.
+- Validation d'un accord : prendre les notes **maintenues**, pas toutes les notes touchées (une fausse note relâchée ne compte pas).
+- Usage local hors ligne souhaité.
+- L'esthétique et le parcours pédagogique actuels sont un premier jet : les revoir et les clarifier.
 
 ## Vérifié
 - Le MIDI Bluetooth fonctionne : test réussi par l'utilisateur avec <https://fheyen.github.io/midi-chords/>.
@@ -23,6 +26,8 @@ Dernière mise à jour : 30 décembre 2026. **Rien de ce document n'est encore c
 6. **Prof, version connecteur MCP** (à étudier après l'étape 5) : outils du type `poser_question` et `lire_reponse`.
 7. **Usage local** : application installable et utilisable hors ligne ; NAS seulement si nécessaire.
 8. **Portée** : seulement si elle manque à l'usage.
+9. **Parcours pédagogique** : le clarifier (proposition à valider avant de coder, sans perdre la progression enregistrée).
+10. **Esthétique** : la revoir pour la tablette, après le parcours.
 
 ## Contraintes du « prof en direct »
 - Claude n'entend pas le piano et ne reçoit pas les notes en continu : l'échange se fait tour par tour.
@@ -39,4 +44,4 @@ Dernière mise à jour : 30 décembre 2026. **Rien de ce document n'est encore c
 Celles de [`AGENT_WORK_LOG.md`](AGENT_WORK_LOG.md) : branche dédiée, compte rendu, aucune fusion dans `main` sans validation explicite.
 
 ## Prochaine action
-Rédiger le plan de l'étape 1, à valider avant de coder.
+Rédiger le plan de l'entrée MIDI (étapes 1 et 2), à valider avant de coder.

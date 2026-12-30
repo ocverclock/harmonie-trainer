@@ -238,6 +238,6 @@ Copier ce bloc **à chaque jalon significatif** et le compléter avec des élém
 - L'utilisateur demande que **tout soit gardé en mémoire avant validation**, sans fusion de code automatique.
 - **Validation utilisateur des futures PR : en attente.**
 
-### 2026-12-30 — Feuille de route MIDI (documentation seule, non fusionnée)
+### 2026-12-30 — Feuille de route MIDI (documentation seule)
 - Ajout de `docs/FEUILLE_DE_ROUTE_MIDI.md` et `CLAUDE.md`. Aucun code modifié, aucun test exécuté.
-- Validation demandée : fusion de la branche `claude/feuille-de-route-midi` dans `main`.
+- Fusion dans `main` validée par l'utilisateur le 30 décembre 2026.
