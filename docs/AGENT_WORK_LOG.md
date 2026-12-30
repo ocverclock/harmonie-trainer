@@ -291,3 +291,4 @@ Copier ce bloc **à chaque jalon significatif** et le compléter avec des élém
 - Onglet « Découvrir » (13 progressions expliquées et comparées), rôle de chaque accord affiché dans toutes les grilles, diminués ascendants écrits avec un dièse.
 - Vérifié : `npm test` et les 11 scripts Chromium, piano simulé. **Non vérifié** : au piano réel, son jamais écouté.
 - Validation demandée : fusion dans `main`.
+- **Suite** : fusion demandée par l'utilisateur, publié.
