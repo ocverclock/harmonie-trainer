@@ -1,27 +1,26 @@
-import {createMidiInput,LEFT_PEDAL} from "./midi-input.js";
+import {midiSession,linkText} from "./midi-session.js?v=1";
+import {createPedalPanel} from "./pedal-panel.js?v=1";
 import {nameChord,romanOf,cadence,correct,noteInKey,pitchOf,INTERVALS,MAJOR_KEYS,MINOR_KEYS} from "./chord-name.js";
-import {createKeyboard} from "./live-keyboard.js";
+import {createKeyboard} from "./live-keyboard.js?v=2";
 
 const $=id=>document.getElementById(id),STORE="harmonie-piano-live-v1";
-const state={mode:"exercise",tonic:"C",keyMode:"major",pedal:LEFT_PEDAL,grid:[]};
+const state={mode:"exercise",tonic:"C",keyMode:"major",grid:[]};
 try{
  const saved=JSON.parse(localStorage.getItem(STORE)||"{}");
  if(["exercise","free"].includes(saved.mode))state.mode=saved.mode;
  if(["major","minor"].includes(saved.keyMode))state.keyMode=saved.keyMode;
  if(keys().includes(saved.tonic))state.tonic=saved.tonic;
- if(Number.isInteger(saved.pedal))state.pedal=saved.pedal;
  if(Array.isArray(saved.grid))state.grid=saved.grid.filter(m=>Array.isArray(m)&&m.every(Number.isInteger)).slice(-16);
 }catch{}
 function save(){try{localStorage.setItem(STORE,JSON.stringify(state))}catch{}}
 function keys(){return state.keyMode==="minor"?MINOR_KEYS:MAJOR_KEYS}
 
-let step=0,done=[false,false,false],checked=null,link="off",learning=false,praise="",pedalSeen=false,held=[],recent=[],lock=null;
+let step=0,done=[false,false,false],checked=null,praise="",recent=[];
 const touched=new Set(); // touches de l'écran, pour essayer sans piano
-const notes=()=>[...new Set([...held,...touched])].sort((a,b)=>a-b);
-const midi=createMidiInput({
- pedal:state.pedal,
- onNotes(list){
-  const added=list.some(n=>!held.includes(n));held=list;
+const notes=()=>[...new Set([...midi.held,...touched])].sort((a,b)=>a-b);
+const midi=midiSession();
+midi.subscribe({
+ onNotes(list,added){
   if(added){recent=notes();praise="";if(checked&&!checked.ok)checked=null}
   // Accord validé juste puis toutes les touches relâchées : on enchaîne sans nouvel appui.
   if(!list.length&&checked?.ok){
@@ -30,16 +29,16 @@ const midi=createMidiInput({
   }
   render();
  },
- onPedal(){pedalSeen=true;act(notes())},
- onPedalState(down){document.body.dataset.pedal=down?"down":"up"},
- onLearn(control){learning=false;pedalSeen=true;state.pedal=control;save();render()},
- onStatus(status,names){link=status;document.body.dataset.link=status;$("connectText").textContent=status==="connected"?names.join(", "):status==="waiting"?"Aucun piano détecté":status==="denied"?"Accès MIDI refusé":"MIDI indisponible ici";render()}
+ onPedal(){act(notes())},
+ onChange(){render()}
 });
 const keyboard=createKeyboard($("keyboard"),{onKey(note){
  if(touched.has(note))touched.delete(note);else{touched.add(note);if(checked&&!checked.ok)checked=null}
  recent=notes();render();
 }});
 
+const panel=createPedalPanel($("pedal"),midi,{showConnect:false,offlineHint:"Sans piano : touche les notes à l’écran, puis Valider.",
+ onAction:()=>act(checked?[]:notes().length?notes():recent)});
 const same=(a,b)=>a.length===b.length&&a.every((x,i)=>x===b[i]);
 function restart(){praise="";step=0;done=[false,false,false];checked=null;touched.clear();recent=[]}
 function next(){
@@ -105,17 +104,13 @@ function render(){
  if(checked)for(const [n,mark] of checked.marks)label(n,mark);else played.forEach(n=>label(n,"held"));
  keyboard.show(marks);
 
- $("now").textContent=learning?"Appuie sur la pédale à utiliser…":now;
- $("learn").textContent=learning?"Annuler":"Utiliser une autre pédale";
- $("learn").hidden=link!=="connected";
- $("pedalState").textContent=link!=="connected"?"Sans piano : touche les notes à l’écran, puis Valider.":pedalSeen?"Pédale reçue"+(state.pedal===LEFT_PEDAL?".":" (réglage personnel)."):"Pédale pas encore reçue : appuie une fois pour tester.";
- const button=$("validate");
- button.textContent=free?"Noter l’accord":checked?(checked.ok?(step<2?"Accord suivant":"Recommencer"):"Réessayer"):"Valider";
- button.disabled=!checked&&!played.length&&!recent.length;
+ document.body.dataset.link=midi.link;$("connectText").textContent=linkText(midi);
+ panel.show({
+  now,action:free?"Noter l’accord":checked?(checked.ok?(step<2?"Accord suivant":"Recommencer"):"Réessayer"):"Valider",
+  disabled:!checked&&!played.length&&!recent.length
+ });
 }
 
-$("validate").onclick=()=>act(checked?[]:notes().length?notes():recent);
-$("learn").onclick=()=>{learning=!learning;midi.learn(learning);render()};
 $("clearGrid").onclick=()=>{state.grid=[];save();render()};
 for(const [id,mode] of [["modeFree","free"],["modeExercise","exercise"]])$(id).onclick=()=>{state.mode=mode;restart();save();render()};
 function fillKeys(){$("tonic").replaceChildren(...keys().map(k=>new Option(k,k)));$("tonic").value=state.tonic}
@@ -125,11 +120,6 @@ $("keyMode").onchange=e=>{
  const pc=pitchOf(state.tonic);state.keyMode=e.target.value;
  state.tonic=keys().find(k=>pitchOf(k)===pc);fillKeys();restart();save();render();
 };
-// La tablette ne reçoit aucun toucher pendant qu'on joue : empêcher la mise en veille.
-async function stayAwake(){try{if(document.visibilityState==="visible"&&(!lock||lock.released))lock=await navigator.wakeLock?.request("screen")}catch{}}
-async function connect(){if(await midi.connect())stayAwake()}
-$("connect").onclick=connect;
-document.addEventListener("visibilitychange",()=>{if(link!=="off")stayAwake()});
+$("connect").onclick=()=>midi.connect();
 addEventListener("resize",render);
 fillKeys();render();
-navigator.permissions?.query({name:"midi"}).then(p=>{if(p.state==="granted")connect()}).catch(()=>{});

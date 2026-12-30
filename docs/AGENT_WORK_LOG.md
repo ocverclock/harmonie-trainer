@@ -253,3 +253,10 @@ Copier ce bloc **à chaque jalon significatif** et le compléter avec des élém
 - Après un accord validé juste, relâcher toutes les touches passe au suivant. Un accord faux ne fait jamais avancer.
 - Vérifié : `npm test` et `tests/live-piano-browser.mjs` (piano simulé, trois formats).
 - Validation demandée : fusion dans `main`.
+
+### 2026-12-30 — « Mes voicings » au piano (branche `claude/mes-voicings-piano`)
+- Écran réécrit : nouveau clavier, pédale, degrés, dessin des voix aligné sur le nouveau clavier. Les résultats enregistrés gardent leur format.
+- « Piano en direct » utilise désormais les mêmes modules de connexion et de pédale.
+- Vérifié : `npm test` et les 9 scripts Chromium, dont `tests/voicing-piano-browser.mjs` (piano simulé en trois formats, et toucher sans MIDI).
+- **Non vérifié** : tablette et CLP-775 sur ce nouvel écran, iPhone et iPad.
+- Validation demandée : fusion dans `main`.

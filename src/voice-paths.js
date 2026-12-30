@@ -1,6 +1,6 @@
 import {PIANO_KEYS,PIANO_WIDTH,PIANO_START,PIANO_END,noteX} from "./piano-layout.js";
 import {midiLabel} from "./voicing.js";
-import {voiceColors} from "./voices.js?v=4";
+import {voiceColors} from "./voices.js?v=5";
 
 const stepY=78,top=68;
 const esc=s=>String(s).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");

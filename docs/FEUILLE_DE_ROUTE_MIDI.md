@@ -44,4 +44,4 @@ Dernière mise à jour : 30 décembre 2026. **Étapes 1 et 2 codées** dans `pia
 Celles de [`AGENT_WORK_LOG.md`](AGENT_WORK_LOG.md) : branche dédiée, compte rendu, aucune fusion dans `main` sans validation explicite.
 
 ## Prochaine action
-Étape 3 : brancher le piano, la pédale et le nouveau clavier sur « Mes voicings ».
+« Mes voicings » est branché, à essayer sur la tablette. Ensuite : Atelier jazz et Parcours, ou d'abord la refonte du parcours pédagogique.

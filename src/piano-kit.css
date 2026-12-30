@@ -1,0 +1,34 @@
+/* Clavier et panneau de pédale, communs à Piano en direct et aux écrans d'exercice. */
+:root{--held:#4d96ff;--ok:#23a565;--bad:#e2453c;--miss:#f2a516}
+[data-state=held]{--c:var(--held)}[data-state=correct]{--c:var(--ok)}[data-state=extra]{--c:var(--bad)}[data-state=missing]{--c:var(--miss)}
+.piano-board{background:linear-gradient(#081c20,#04100f)}
+/* Clavier : liseré de feutre, touches ivoire, noires biseautées, lumière venant du haut */
+.live-keyboard{position:relative;height:clamp(150px,27vh,250px);border-top:5px solid #8e1f2f;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.live-keyboard .key{position:absolute;top:0;min-height:0;padding:0;border:0;overflow:visible}
+.live-keyboard .key.white{height:100%;border-radius:0 0 6px 6px;background:linear-gradient(#d9d8d2,#fbfaf5 9%,#fffefb 86%,#e4e2da 97%,#bdbab0);box-shadow:inset -1px 0 #a9a69b,inset 1px 0 #fff}
+.live-keyboard .key.black{height:62%;z-index:2;border-radius:0 0 5px 5px;background:linear-gradient(90deg,#000,#3a3d40 14%,#212326 22%,#1a1c1e 78%,#050505);box-shadow:inset 0 -9px 0 -1px #0a0b0c,inset 0 -11px 0 -1px #55595d,2px 5px 5px #0007}
+.live-keyboard .key:is([data-state=held],[data-state=correct],[data-state=extra],[data-state=voice]).white{background:linear-gradient(color-mix(in srgb,var(--c) 70%,#000),var(--c) 12%,color-mix(in srgb,var(--c) 78%,#fff));box-shadow:inset 0 5px 8px #0006}
+.live-keyboard .key:is([data-state=held],[data-state=correct],[data-state=extra],[data-state=voice]).black{background:linear-gradient(color-mix(in srgb,var(--c) 60%,#000),var(--c));box-shadow:inset 0 3px 5px #0008}
+.live-keyboard .key[data-state=missing]{outline:4px dashed var(--miss);outline-offset:-5px}
+.live-keyboard .key.white[data-state=missing]{background:linear-gradient(#f3e3bd,#fff3d3)}.live-keyboard .key.black[data-state=missing]{background:#4a3405}
+.live-keyboard .tag{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);display:none;z-index:3;padding:2px 5px;border-radius:6px;background:#fff;color:#10282d;font-size:14px;line-height:1.15;text-align:center;white-space:nowrap;box-shadow:0 1px 4px #0007}
+.live-keyboard .key.black .tag{bottom:6px}.live-keyboard .tag b,.tag i{display:block;font-style:normal}.live-keyboard .tag i{font-size:13px}
+.live-keyboard .key:not([data-state=""]) .tag{display:block}.live-keyboard .key:not([data-state=""]){z-index:1}.live-keyboard .key.black:not([data-state=""]){z-index:4}
+.live-keyboard .octave{position:absolute;left:0;right:0;bottom:5px;font-size:12px;color:#7b7869;text-align:center}.live-keyboard .key:not([data-state=""]) .octave{display:none}
+.live-keyboard .key[data-state=voice]{--c:var(--voice)}
+.live-keyboard .key[data-ghost=true]::after{content:"";position:absolute;left:50%;bottom:54px;width:18px;height:18px;margin-left:-9px;border:3px dashed #5c6b70;border-radius:50%;z-index:3}
+.live-keyboard .key.black[data-ghost=true]{z-index:3}.live-keyboard .key.black[data-ghost=true]::after{bottom:48px;width:15px;height:15px;margin-left:-7.5px;border-color:#dfe8ea}
+.live-keyboard .key[data-state=held][data-ghost=true]::after{border-color:#fff}
+.pedal-panel{--panel:#1d4750;background:var(--panel);color:#f4fbfb;border-radius:18px;padding:16px 20px 12px;text-align:center;font-size:17px;line-height:1.45}
+.pedal-panel h2{margin:0 0 10px;font-size:20px;letter-spacing:0}
+.pedals{width:min(100%,210px);height:auto;overflow:hidden}
+.pedalLeft{transition:transform .08s}[data-pedal=down] .pedalLeft{transform:translateY(14px)}
+.pedal-panel .now{margin:6px 0 10px;font-size:18px;font-weight:600;min-height:3em}.pedal-panel[data-warn=true] .now{color:#ffcf6b}
+.pedal-panel button{font:inherit;color:inherit;min-height:44px;border-radius:10px;border:1px solid #ffffff4d;background:#ffffff14;padding:8px 14px;cursor:pointer}
+.pedal-panel .pedalAction,.pedal-panel .pedalConnect{width:100%;margin-bottom:8px}
+.pedal-panel .pedalAction{background:#f2c14e;border-color:#f2c14e;color:#2b2106;font-weight:700}.pedalAction:disabled{opacity:.4;cursor:default}
+.pedalState{margin:0;font-size:15px;color:#b5d3d6}
+.pedal-panel .pedalLearn{background:none;border:0;font-size:15px;text-decoration:underline;color:#b5d3d6}
+.pedal-panel [hidden]{display:none}
+@media(max-width:760px){.pedals{width:130px}.pedal-panel .now{min-height:0}.pedal-panel{padding:12px}.live-keyboard .tag{font-size:13px;padding:1px 3px}}
+@media(prefers-reduced-motion:reduce){.pedalLeft{transition:none}}

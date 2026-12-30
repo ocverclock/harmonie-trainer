@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f3a42">
 <title>Piano en direct — Harmonie Trainer</title>
-<link rel="stylesheet" href="./src/live-piano.css?v=1">
+<link rel="stylesheet" href="./src/piano-kit.css?v=1">
+<link rel="stylesheet" href="./src/live-piano.css?v=2">
 </head>
 <body>
 <header>
@@ -26,23 +27,12 @@
   <p id="feedback" role="status"></p>
   <div id="gridTools"><button id="clearGrid" type="button">Effacer la grille</button></div>
  </section>
- <aside aria-label="Pédale de validation">
-  <h2>Pédale de gauche = valider</h2>
-  <svg id="pedals" viewBox="0 0 300 150" role="img" aria-label="Les trois pédales du piano, celle de gauche est mise en avant">
-   <rect x="0" y="0" width="300" height="44" rx="6" fill="#0a272d"/>
-   <g id="pedalLeft"><path d="M46 34h28l8 78q0 18-22 18t-22-18z" fill="#f2c14e"/><path d="M46 34h10l-4 92q-14-3-14-14z" fill="#ffe19a"/></g>
-   <g opacity=".45"><path d="M136 34h28l8 78q0 18-22 18t-22-18z" fill="#b9a77a"/><path d="M226 34h28l8 78q0 18-22 18t-22-18z" fill="#b9a77a"/></g>
-  </svg>
-  <p id="now"></p>
-  <button id="validate" type="button">Valider</button>
-  <p id="pedalState"></p>
-  <button id="learn" type="button">Utiliser une autre pédale</button>
- </aside>
+ <aside id="pedal"></aside>
 </main>
-<section id="board" aria-label="Clavier">
+<section id="board" class="piano-board" aria-label="Clavier">
  <p id="legend"><span data-state="held">Tenue</span><span data-state="correct">✓ Juste</span><span data-state="extra">× En trop</span><span data-state="missing">+ Manquante</span></p>
  <div id="keyboard"></div>
 </section>
-<script type="module" src="./src/live-piano.js?v=2"></script>
+<script type="module" src="./src/live-piano.js?v=3"></script>
 </body>
 </html>

@@ -18,13 +18,15 @@ export function midiLabel(midi){
  const text=names[midi%12];
  return text+(Math.floor(midi/12)-1);
 }
-export function evaluateVoicing(symbol,midis){
+const SCREEN=[PIANO_START,PIANO_END];
+export const FULL_PIANO=[21,108];
+export function evaluateVoicing(symbol,midis,[low,high]=SCREEN){
  const expected=chordTones(symbol),expectedSet=new Set(expected);
  const unique=[...new Set(midis.map(x=>x%12))];
  const chosen=new Set(unique);
  const missing=expected.filter(pc=>!chosen.has(pc));
  const extra=unique.filter(pc=>!expectedSet.has(pc));
- const validMidis=midis.length===4&&new Set(midis).size===4&&midis.every(n=>Number.isInteger(n)&&n>=PIANO_START&&n<=PIANO_END);
+ const validMidis=midis.length===4&&new Set(midis).size===4&&midis.every(n=>Number.isInteger(n)&&n>=low&&n<=high);
  return {
   correct:validMidis&&unique.length===4&&missing.length===0&&extra.length===0,
   missing,extra,duplicateCount:midis.length-unique.length,
@@ -58,8 +60,8 @@ export function analyzeMotion(progression){
 }
 
 /** Suggested correction in the played register, not a mandatory octave or inversion. */
-export function suggestCorrections(symbol,midis,reference=[]){
- const grade=evaluateVoicing(symbol,midis);
+export function suggestCorrections(symbol,midis,reference=[],[low,high]=SCREEN){
+ const grade=evaluateVoicing(symbol,midis,[low,high]);
  const expected=new Set(grade.expected),used=new Set(),wrong=[];
  for(const midi of [...midis].sort((a,b)=>a-b)){
   const pc=midi%12;
@@ -71,7 +73,7 @@ export function suggestCorrections(symbol,midis,reference=[]){
   const ref=reference.find(n=>n%12===pc);
   const near=Number.isInteger(anchor)?anchor:Number.isInteger(ref)?ref:60+pc;
   const candidates=[];
-  for(let n=PIANO_START;n<=PIANO_END;n++)if(n%12===pc)candidates.push(n);
+  for(let n=low;n<=high;n++)if(n%12===pc)candidates.push(n);
   const midi=candidates.sort((a,b)=>Math.abs(a-near)-Math.abs(b-near))[0];
   return {midi,replace:Number.isInteger(anchor)?anchor:null};
  });

@@ -1,6 +1,6 @@
 # Plan : entrée MIDI (étapes 1 et 2)
 
-30 décembre 2026. Validé par l'utilisateur. **Étapes 1 à 3 codées** (page `piano.html`), essai réussi sur la tablette avec le CLP-775, pédale de gauche comprise ; étape 4 non commencée.
+30 décembre 2026. Validé par l'utilisateur. **Étapes 1 à 3 codées** (page `piano.html`), essai réussi sur la tablette avec le CLP-775, pédale de gauche comprise ; étape 4 commencée : « Mes voicings » branché, Atelier jazz et Parcours à faire.
 
 ## Geste de validation
 - L'accord proposé est l'ensemble des touches **physiquement enfoncées** au moment où l'on appuie sur la **pédale de gauche** (attendue en CC 67, à confirmer sur le CLP-775).
@@ -34,3 +34,10 @@ Notes hors de la plage 48-83 : signalées par un message, jamais ignorées en si
 - Il remplacera l'ancien clavier des autres écrans à l'étape 4.
 - Jeu libre : la pédale note l'accord dans une grille avec ses degrés, conservée sur l'appareil.
 - Limite : un voicing sans fondamentale est nommé d'après les notes jouées (F A C E = Fmaj7, pas Dm9).
+
+## Mes voicings au piano
+- La pédale enregistre l'accord **sans dire s'il est juste** ; le relâchement passe au suivant ; la correction arrive après les trois accords.
+- Il faut quatre notes : sinon l'accord est refusé avec une explication. Tout le registre du piano est accepté.
+- Pendant la correction, la pédale fait défiler les trois accords, puis rejoue la cadence (erreur) ou en propose une autre (tout juste).
+- Connexion et pédale partagées : `src/midi-session.js` et `src/pedal-panel.js`. Styles communs : `src/piano-kit.css`.
+- Sans MIDI (iPhone, iPad), l'écran reste utilisable au toucher, sans panneau de pédale.

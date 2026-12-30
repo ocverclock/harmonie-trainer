@@ -130,7 +130,7 @@ async function beginJazzLab(mode="home"){
 async function beginVoicing(index=null){
  screen="voicings";
  try{
-  if(!voicingUI){const mod=await import("./voicing-ui.js?v=3");voicingUI=mod.createVoicingUI({app,shell,piano,play,escapeText,button});}
+  if(!voicingUI){const mod=await import("./voicing-ui.js?v=4");voicingUI=mod.createVoicingUI({app,shell,play,escapeText,button,isActive:()=>screen==="voicings"});}
   if(screen==="voicings")voicingUI.start(index);
  }catch(error){console.error("Voicing mode could not load",error);screen="home";home();alert("Impossible de charger le module des voicings. Vérifie ta connexion puis actualise la page.");}
 }
@@ -185,7 +185,7 @@ function results(){
 }
 function preloadDiagram(){
  if(voiceModule||voiceError)return;
- import("./voices.js?v=4").then(function(mod){voiceModule=mod;if(screen==="secondary"&&revealed)render()})
+ import("./voices.js?v=5").then(function(mod){voiceModule=mod;if(screen==="secondary"&&revealed)render()})
  .catch(function(){voiceError=true;if(screen==="secondary")render()});
 }
 function secondaryView(){

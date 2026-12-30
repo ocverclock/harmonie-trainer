@@ -1,4 +1,4 @@
-import {PIANO_WIDTH,PIANO_KEYS,noteX} from "./piano-layout.js";
+import {PIANO_WIDTH,PIANO_KEYS,noteX as defaultX} from "./piano-layout.js";
 
 export const voiceColors=["#3b82f6","#22a06b","#e7a61e","#9654d7"];
 export const ROW_Y=[87,177,267];
@@ -7,10 +7,11 @@ export const DIAGRAM_HEIGHT=318;
 // Time runs vertically from top to bottom. Pitch runs horizontally at the exact
 // X coordinate of the piano key. Notes held across chords therefore form a
 // perfectly vertical segment; altered notes move left or right.
-export function diagram(progress,active,solo,annotations=[]){
- const W=PIANO_WIDTH,H=DIAGRAM_HEIGHT;
+// geometry : aligne le dessin sur un autre clavier (largeur, abscisse d'une note, blanches, rayon).
+export function diagram(progress,active,solo,annotations=[],geometry={}){
+ const {width:W=PIANO_WIDTH,x:noteX=defaultX,radius=15,hint="#d51e2b"}=geometry,H=DIAGRAM_HEIGHT;
  let svg='<div class="viz viz-aligned"><svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Trois accords superposés verticalement, chaque point aligné avec une touche du piano : '+progress.title+'">';
- const centers=PIANO_KEYS.filter(k=>!k.black).map(k=>k.center);
+ const centers=geometry.centers||PIANO_KEYS.filter(k=>!k.black).map(k=>k.center);
  for(const x of centers)svg+='<line class="pitchGuide" x1="'+x+'" x2="'+x+'" y1="38" y2="296"/>';
  progress.frames.forEach(function(f,i){
   const y=ROW_Y[i],activeRow=i===active;
@@ -29,7 +30,7 @@ export function diagram(progress,active,solo,annotations=[]){
   }
   progress.frames.forEach(function(f,i){
    const v=f.voices[voice],x=noteX(v.midi),y=ROW_Y[i];
-   svg+='<circle class="voice" data-voice="'+voice+'" data-midi="'+v.midi+'" cx="'+x+'" cy="'+y+'" r="15" fill="'+color+'"/>';
+   svg+='<circle class="voice" data-voice="'+voice+'" data-midi="'+v.midi+'" cx="'+x+'" cy="'+y+'" r="'+radius+'" fill="'+color+'"/>';
    svg+='<text class="voiceIndex" text-anchor="middle" x="'+x+'" y="'+(y+5)+'">'+(voice+1)+'</text>';
    svg+='<text class="voicePitch" x="'+(x+18)+'" y="'+(y-16)+'">'+v.note+'</text>';
   });
@@ -41,11 +42,11 @@ export function diagram(progress,active,solo,annotations=[]){
   const y=ROW_Y[row];
   for(const midi of correction.wrong||[]){
    const x=noteX(midi);
-   svg+='<circle class="correctionWrong" data-wrong-midi="'+midi+'" cx="'+x+'" cy="'+y+'" r="22" fill="none" stroke="#d51e2b" stroke-width="4"/>';
+   svg+='<circle class="correctionWrong" data-wrong-midi="'+midi+'" cx="'+x+'" cy="'+y+'" r="'+(radius+7)+'" fill="none" stroke="#d51e2b" stroke-width="4"/>';
   }
   for(const item of correction.suggested||[]){
    const midi=item.midi,x=noteX(midi),name=["C","C♯","D","E♭","E","F","F♯","G","A♭","A","B♭","B"][midi%12]+(Math.floor(midi/12)-1);
-   svg+='<circle class="correctionRight" data-correct-midi="'+midi+'" cx="'+x+'" cy="'+y+'" r="16" fill="#fff" stroke="#d51e2b" stroke-width="4"/>'+
+   svg+='<circle class="correctionRight" data-correct-midi="'+midi+'" cx="'+x+'" cy="'+y+'" r="'+(radius+1)+'" fill="#fff" stroke="'+hint+'" stroke-width="4"/>'+
         '<text class="correctionName" x="'+(x+15)+'" y="'+(y-19)+'" fill="#b91c1c" font-size="13" font-weight="850">'+name+'</text>';
   }
  }
@@ -63,5 +64,5 @@ export function movementSummary(progress,frame){
 
 export function frameCenter(progress,frame){
  const notes=progress.frames[frame].voices;
- return (Math.min(...notes.map(v=>noteX(v.midi)))+Math.max(...notes.map(v=>noteX(v.midi))))/2;
+ return (Math.min(...notes.map(v=>defaultX(v.midi)))+Math.max(...notes.map(v=>defaultX(v.midi))))/2;
 }
