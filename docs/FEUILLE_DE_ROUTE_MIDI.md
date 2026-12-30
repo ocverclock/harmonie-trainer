@@ -50,4 +50,4 @@ Celles de [`AGENT_WORK_LOG.md`](AGENT_WORK_LOG.md) : branche dédiée, compte re
 - **Priorité : une pédagogie progressive et ludique, qui relie l'ensemble.** Proposition : [`PARCOURS_PEDAGOGIQUE.md`](PARCOURS_PEDAGOGIQUE.md).
 
 ## Prochaine action
-Essai de `cadence.html` sur la tablette : calage en audio Bluetooth, sons du piano en MIDI, jeu en rythme. Ensuite : II–V–I mineur, export du suivi, puis nouvel accueil.
+`cadence.html` est publié et la batterie jouée par les sons du CLP-775 fonctionne. Restent à confirmer au piano : la contrebasse (« Sans fondamentale »), le retard mesuré et la justesse du correcteur. Ensuite : II–V–I mineur, grilles en boucle, export du suivi, puis nouvel accueil.

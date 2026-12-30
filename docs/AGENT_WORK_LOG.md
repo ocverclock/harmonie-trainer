@@ -270,3 +270,4 @@ Copier ce bloc **à chaque jalon significatif** et le compléter avec des élém
 - Vérifié : `npm test` (108 tests) et les 10 scripts Chromium. `tests/cadence-route-browser.mjs` simule un retard de 180 ms, le mesure, puis joue une série en rythme.
 - **Non vérifié** : son réel de l'accompagnement (jamais écouté), sons du CLP-775 en MIDI, retard Bluetooth réel, tablette.
 - Validation demandée : fusion dans `main`.
+- **Suite** : fusionné et publié (1dbf4b0). L'utilisateur confirme que la batterie en MIDI fonctionne sur le CLP-775. Contrebasse, retard réel et correcteur : pas encore de retour.

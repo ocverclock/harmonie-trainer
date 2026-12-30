@@ -54,7 +54,7 @@ Le correcteur exige aujourd'hui des notes exactes. Il doit accepter des **famill
 - Afficher aussi la régularité : le calage corrige un retard constant, pas un retard qui varie. Refaire le calage si la sortie audio change.
 - Le CLP-775 accepte l'audio et le MIDI Bluetooth en même temps (confirmé par l'utilisateur, c'est le principe de Smart Pianist).
 - Quand l'élève joue la basse à la main gauche, la basse de l'accompagnement se tait (batterie seule).
-- Option « sons du piano (essai) » : basse sur le canal 2, batterie sur le canal 10, numérotation General MIDI. **À vérifier sur le CLP-775.** Si besoin, voir le protocole documenté par `hugbug/conpianist` et les notes de `cvp_access`.
+- Option « sons du piano (essai) » : basse sur le canal 2, batterie sur le canal 10, numérotation General MIDI. **Batterie confirmée sur le CLP-775 par l'utilisateur (30/12/2026)** ; contrebasse du canal 2 pas encore confirmée. Si besoin, voir le protocole documenté par `hugbug/conpianist` et les notes de `cvp_access`.
 
 ## Grilles en boucle
 - Saisie en jouant : le jeu libre de « Piano en direct » note déjà les accords à la pédale. Ajouter durée, nom, modification et sauvegarde.
