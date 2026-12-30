@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/pages-smoke.yml'
-      - 'index.html'
+      - '*.html'
       - 'src/**'
   workflow_dispatch:
 
@@ -17,55 +17,23 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 7
     steps:
-      - name: Confirm updated HTML and all essential course assets are live
+      - uses: actions/checkout@v4
+      - name: Confirm every published page and module matches this commit
         shell: bash
         run: |
           set -euo pipefail
           root="https://ocverclock.github.io/harmonie-trainer"
-          html=$(mktemp)
-          ok=0
           for attempt in $(seq 1 24); do
-            if curl -fsSL --connect-timeout 10 --max-time 20 -H "Cache-Control: no-cache" "$root/?commit=$GITHUB_SHA&attempt=$attempt" -o "$html"; then
-              if grep -Fq './src/app.js?v=21' "$html" && grep -Fq './src/style.css?v=8' "$html"; then
-                echo "GitHub Pages serves the expected HTML with Scale Designer link (attempt $attempt)"
-                ok=1
-                break
-              fi
+            stale=""
+            while read -r file; do
+              curl -fsSL --connect-timeout 10 --max-time 20 "$root/$file?commit=$GITHUB_SHA&attempt=$attempt" 2>/dev/null | cmp -s - "$file" || stale="$stale $file"
+            done < <(git ls-files '*.html' 'src/*')
+            if [[ -z "$stale" ]]; then
+              echo "GitHub Pages serves this commit (attempt $attempt)"
+              exit 0
             fi
-            echo "Waiting for latest Pages deployment ($attempt/24)..."
+            echo "Attempt $attempt/24, not up to date:$stale"
             sleep 10
           done
-          if [[ "$ok" != 1 ]]; then
-            echo "::error::Pages is not yet serving the updated homepage entry point"
-            exit 1
-          fi
-          for asset in \
-            'src/app.js?v=21' \
-            'src/curriculum-ui.js?v=5' \
-            'src/voicing-ui.js?v=3' \
-            'src/practice-random.js?v=4' \
-            'src/construction-setup.js?v=1' \
-            'src/construction-feedback.js?v=1' \
-            'src/music.js?v=4' \
-            'src/jazz-lab.js' \
-            'src/guide-tones.js' \
-            'src/voice-paths.js' \
-            'src/voicing-a-b.js' \
-            'src/cadence-transpositions.js' \
-            'src/inversion-lessons.js' \
-            'src/voice-leading-feedback.js' \
-            'src/jazz-lab-ui.js?v=7' \
-            'src/jazz-lab.css?v=7' \
-            'src/curriculum.js' \
-            'src/course-notes.js' \
-            'src/tonality-variants.js' \
-            'src/progress-store.js' \
-            'src/curriculum.css?v=3' \
-            'src/piano-layout.js'; do
-            tmp=$(mktemp)
-            curl -fsSL --connect-timeout 10 --max-time 20 "$root/$asset" -o "$tmp"
-            test -s "$tmp"
-            echo "Loaded $asset ($(wc -c <"$tmp") bytes)"
-            rm -f "$tmp"
-          done
-          echo "Public Pages serves eight independent theory levels and tonal-difficulty modes alongside jazz labs."
+          echo "::error::Pages does not serve this commit:$stale"
+          exit 1
