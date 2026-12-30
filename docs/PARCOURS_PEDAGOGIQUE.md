@@ -91,6 +91,9 @@ Les identifiants des 89 exercices et la progression enregistrée sont conservés
 - Limites : suivi séparé (`harmonie-route-v1`), pas encore inclus dans « Exporter mes progrès » ; pas de test d'entrée ni de nouvel accueil.
 
 ## Mes grilles : ce qui est codé (`grilles.html`)
+- **Découvrir** (`src/progressions.js`) : 13 progressions dans un ordre conseillé, chacune comparée à la version déjà connue : dominante secondaire, dominantes en chaîne, diminué de passage, IV mineur, backdoor, triton, ♭VI7 en mineur, II–V du substitut, anatole et substituts, Dameron, anatole enrichi, blues à la Parker, Coltrane. Raison : l'utilisateur a demandé ces progressions **sans les connaître** ; une grille sans explication ne suffisait pas.
+- Chaque leçon : une idée, « Écouter » avant et après, notes communes en vert au clavier, puis les deux versions à jouer à la suite, à son rythme ou en boucle.
+- **Rôle de chaque accord** (`src/chord-role.js`) : calculé, donc valable aussi pour les grilles écrites par l'utilisateur et dans toutes les tonalités (« remplace G7 », « backdoor », « V7 de Dm7 »). Une lecture courante est proposée, pas la seule possible.
 - **Écrire** : jouer l'accord puis pédale de gauche, ou le choisir à l'écran. Mesure entière ou demi-mesure, répétition, autres lectures proposées (« Cmaj9 sans fondamentale »).
 - **À ton rythme** : la grille accord par accord, sans tempo, avec un exemple facultatif au clavier.
 - **Après validation**, l'accord joué reste affiché au clavier jusqu'à la prochaine touche (aussi dans la route II–V–I et « Piano en direct » ; pas dans « Mes voicings », qui corrige à la fin), pour avoir le temps de l'analyser.

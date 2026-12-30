@@ -5,7 +5,7 @@ import {describePlayed} from "./chord-name.js?v=3";
 import {LEVELS,levelOf,chordAt,gradeVoicing,nameOn,creditedLevel,exampleCadence,keySeries,keysOf,isMinor,toMajor,toMinor} from "./voicing-families.js?v=3";
 import {createRouteStore} from "./route-store.js";
 import {buildTimeline,createAudioSink,createMidiSink,createPlayer} from "./backing.js?v=3";
-import {HELP,createHelp} from "./route-help.js?v=2";
+import {HELP,createHelp} from "./route-help.js?v=3";
 import {createCalibration} from "./calibration.js";
 import {judgeWindow} from "./timing.js?v=2";
 

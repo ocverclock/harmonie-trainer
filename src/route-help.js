@@ -14,9 +14,12 @@ export const HELP={
   next:"C’est l’onglet principal pour apprendre les 12 tonalités. Ajoute le tempo seulement quand c’est fluide."},
  groove:{line:"Même cadence avec la batterie : chaque accord dans sa mesure.",
   steps:["La première fois, touche « Caler le retard ».","Lance avec la pédale de gauche ou « Démarrer ». Après 4 temps, joue chaque accord pendant sa mesure. Le I dure deux mesures.","Ne valide pas à la pédale : l’accord est lu tout seul. Le bilan arrive à la fin.","Garde la tierce et la septième, le reste est libre : avec ou sans neuvième, avec ou sans fondamentale."],
-  next:"Si tu perds le fil, baisse le tempo ou reviens à Voyager."}
+  next:"Si tu perds le fil, baisse le tempo ou reviens à Voyager. Quand c’est fluide, ouvre « Mes grilles », onglet Découvrir : backdoor, triton et autres détours."}
 };
 export const GRID_HELP={
+ learn:{line:"Une progression à la fois, comparée à ce que tu connais déjà.",
+  steps:["Touche « Écouter » sur la première ligne, puis sur la seconde. Recommence jusqu’à entendre la différence.","Touche un accord pour voir ses notes au clavier et comprendre son rôle.","« Jouer à mon rythme » ou la pédale de gauche : tu joues les deux versions à la suite, avec un exemple au clavier.","« En boucle » : même chose avec basse et batterie."],
+  next:"Suis l’ordre de la liste, chaque étape prépare la suivante. Un ✓ avec un tempo marque un tour joué sans faute en boucle."},
  write:{line:"Joue ou choisis les accords de ta grille, mesure par mesure.",
   steps:["Choisis la tonalité du morceau : elle donne le nom des accords et leurs degrés.","Joue un accord avec sa fondamentale à la basse, puis appuie sur la pédale de gauche : il s’écrit et on passe à la mesure suivante.","Mauvais nom ? Touche une autre lecture proposée. Tu peux aussi choisir l’accord à l’écran.","Deux accords dans une mesure : choisis « ½ mesure ». Même accord que la mesure d’avant : touche « Répéter »."],
   next:"Touche une mesure pour la corriger. Tout est enregistré au fur et à mesure sur cet appareil."},

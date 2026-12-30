@@ -2,48 +2,52 @@ import {midiSession,linkText} from "./midi-session.js?v=2";
 import {createPedalPanel} from "./pedal-panel.js?v=2";
 import {createKeyboard,keep,withNext} from "./live-keyboard.js?v=4";
 import {SUFFIXES,noteInKey,pitchOf,describePlayed} from "./chord-name.js?v=3";
-import {familyChord,gradeVoicing,nameOn,leadVoices,isMinor,keysOf,toMajor,toMinor} from "./voicing-families.js?v=3";
+import {PROGRESSIONS,GROUPS} from "./progressions.js";
+import {roleOf} from "./chord-role.js";
+import {familyChord,gradeVoicing,nameOn,leadVoices,isMinor,keysOf,toMajor,toMinor} from "./voicing-families.js?v=4";
 import {createRouteStore} from "./route-store.js";
-import {createGridStore,expandGrid,writeChord,readings,keyFrom} from "./grid-store.js";
+import {createGridStore,expandGrid,writeChord,readings,keyFrom} from "./grid-store.js?v=2";
 import {swingTimeline,createAudioSink,createMidiSink,createPlayer} from "./backing.js?v=3";
 import {judgeWindow} from "./timing.js?v=2";
 import {createCalibration} from "./calibration.js";
-import {GRID_HELP,createHelp} from "./route-help.js?v=2";
+import {GRID_HELP,createHelp} from "./route-help.js?v=3";
 
 const $=id=>document.getElementById(id);
-const MODES=[["write","Écrire"],["slow","À ton rythme"],["loop","En boucle"]];
+const MODES=[["learn","Découvrir"],["write","Écrire"],["slow","À ton rythme"],["loop","En boucle"]];
 const MOVES={same:["même tonalité",0],tone:["descendre d’un ton",-2],fourth:["monter d’une quarte",5],half:["monter d’un demi-ton",1]};
 const COMMON=["maj7","6","7","m7","m7♭5","°7","m6","7♭9","7sus4"];
 const label=s=>s===""?"majeur (triade)":s==="m"?"mineur (triade)":s;
 const storage=(()=>{try{localStorage.length;return localStorage}catch{return {getItem:()=>null,setItem(){}}}})();
 const route=createRouteStore(storage),store=createGridStore(storage); // le calage et la sortie son sont communs avec la page II–V–I
-const S={mode:"slow",move:"same",tours:"0",bass:"band",check:true,example:false,half:false,...store.settings};
-if(!MODES.some(m=>m[0]===S.mode))S.mode="slow";if(!MOVES[S.move])S.move="same";
+const S={mode:"learn",topic:PROGRESSIONS[0].id,move:"same",tours:"0",bass:"band",check:true,example:false,half:false,...store.settings};
+if(!MODES.some(m=>m[0]===S.mode))S.mode="learn";if(!PROGRESSIONS.some(p=>p.id===S.topic))S.topic=PROGRESSIONS[0].id;if(!MOVES[S.move])S.move="same";
 const output=()=>route.settings.output==="midi"?"midi":"audio";
 const session=midiSession(),player=createPlayer(),audio=createAudioSink(),midiOut=createMidiSink(()=>session.output());
 const sink=()=>output()==="midi"?midiOut:audio,volume=()=>Number(route.settings.volume)||.8;
 const cal=createCalibration({session,player,store:route,sink,output,onChange:()=>render()}),help=createHelp({tabs:MODES,help:GRID_HELP,onGo:id=>setMode(id)});
 const set=values=>{Object.assign(S,values);store.settings={...S};store.save()};
 
-let key=store.grid.key,items=[],examples=[],at=0,checked=null,praise="",recent=[],marks={};
+let key=store.grid.key,items=[],examples=[],roles=[],at=0,checked=null,praise="",recent=[],marks={};
 let cursor={bar:0,slot:0},last=null,run=null,report=null,error="",notice="";
 let kept=null; // dernier accord validé ou écrit, affiché jusqu'à la prochaine touche
 const touched=new Set(),notes=()=>[...new Set([...session.held,...touched])].sort((a,b)=>a-b);
 const rootless=()=>S.bass==="band";
 const said=(chord,list)=>describePlayed(list,chord.key,{root:chord.rootPc,bass:chord.rootless?chord.rootPc:null});
 
-function load(){items=expandGrid(store.grid,{key,rootless:rootless()});examples=leadVoices(items.map(i=>i.chord));at=0;checked=null;kept=null;marks={};touched.clear();recent=[]}
-function restart(){player.stop();run=null;report=null;error="";praise="";last=null;keyboard.reset();load();render()}
+function derive(){items=expandGrid(store.grid,{key,rootless:rootless()});examples=leadVoices(items.map(i=>i.chord));roles=rolesOf(items)}
+function rolesOf(list){const chords=list.map(i=>i.chord),round=[...chords,...chords.slice(0,2)];return chords.map((_,i)=>roleOf(round,i))} // la grille tourne : le dernier accord mène au premier
+function load(){derive();at=0;checked=null;kept=null;marks={};touched.clear();recent=[]}
+function restart(){player.stop();silence();run=null;report=null;error="";praise="";last=null;keyboard.reset();load();render()}
 function setMode(mode){set({mode});key=store.grid.key;cursor={bar:store.grid.bars.length,slot:0};notice="";restart()}
 const mark=(item,state)=>item.cells.forEach(c=>{marks[c]=state});
 
 // ---- Écrire
 function write(chord,options=[]){
- const from={...cursor};cursor=writeChord(store.grid,cursor,{p:chord.p,s:chord.s},S.half);store.grid.best=0;
+ const from={...cursor};cursor=writeChord(store.grid,cursor,{p:chord.p,s:chord.s},S.half);store.touch();
  last={from,options};notice=store.save()?"":"Enregistrement impossible sur cet appareil.";touched.clear();recent=[];load();render();
 }
 function reread(chord){ // corrige l'accord qui vient d'être écrit, sans bouger le curseur
- const {bar,slot}=last.from;const midis=kept?.midis;store.grid.bars[bar][slot]={p:chord.p,s:chord.s};store.save();load();if(midis)keepWritten(midis,chord);render();
+ const {bar,slot}=last.from;const midis=kept?.midis;store.grid.bars[bar][slot]={p:chord.p,s:chord.s};store.touch();store.save();load();if(midis)keepWritten(midis,chord);render();
 }
 function keepWritten(midis,option){
  const chord=option&&familyChord(option.p,option.s,store.grid.key);
@@ -52,6 +56,47 @@ function keepWritten(midis,option){
 function writePlayed(list){
  const options=readings(list,store.grid.key);
  if(options.length){write(options[0],options);keepWritten(list,options[0]);render()}else{keepWritten(list,null);notice="Accord non reconnu. Joue au moins fondamentale, tierce et septième, ou choisis-le à l’écran.";last=null;render()}
+}
+
+// ---- Découvrir : la version connue, puis la nouvelle, accord par accord
+let lesson=null,shownAt={side:"after",i:0},timer=0;
+const topic=()=>PROGRESSIONS.find(p=>p.id===S.topic);
+function openLesson(id){
+ silence();set({topic:id});const p=topic(),side=bars=>{const items=expandGrid({bars,key:p.key});return {items,voices:leadVoices(items.map(i=>i.chord)),roles:rolesOf(items)}};
+ lesson={p,before:side(p.before),after:side(p.after)};
+ const i=Math.max(0,lesson.after.items.findIndex((x,n)=>lesson.after.roles[n].role&&x.chord.symbol!==lesson.before.items[n]?.chord.symbol));shownAt={side:"after",i};
+}
+function silence(){if(timer){clearTimeout(timer);timer=0;audio.stop()}}
+async function hear(side){
+ const same=timer&&shownAt.side===side;silence();if(same)return render();
+ const mine=timer=setTimeout(()=>{},0),{items,voices}=lesson[side];try{await audio.prepare()}catch{timer=0;return}
+ if(timer!==mine)return;audio.volume(volume());
+ const start=performance.now()+120,beat=430;let t=0;const times=items.map(x=>{const from=t;t+=x.beats*beat;return from});
+ items.forEach((x,i)=>audio.chord(voices[i].midis,start+times[i],x.beats*beat+60));
+ const step=i=>{if(i===items.length){timer=0;return render()}shownAt={side,i};render();timer=setTimeout(()=>step(i+1),start+(times[i+1]??t)-performance.now())};
+ step(0);
+}
+async function ring(midis){try{await audio.prepare();audio.volume(volume());audio.chord(midis,performance.now()+40,1500)}catch{}}
+function practise(mode){const p=topic();store.open(p);if(mode==="slow")set({example:true});setMode(mode)}
+function paintLesson(){
+ const {p}=lesson,strip=side=>{
+  const box=el("div","",{className:"strip"}),{items}=lesson[side];
+  box.append(...p[side].map((bar,b)=>{const d=el("div","",{className:"bar"});
+   d.append(...(bar.length?bar:[null]).map((c,slot)=>{
+    const n=items.findIndex(x=>x.cells.includes(b+"."+slot)),x=items[n],node=el("button","",{type:"button",className:bar.length>1?"half":"",onclick(){silence();shownAt={side,i:n};render();ring(lesson[side].voices[n].midis)}});
+    node.append(el("b",c?x.chord.symbol:"%"),el("span",c?x.chord.roman:""));if(shownAt.side===side&&shownAt.i===n)node.setAttribute("aria-current","true");return node}));return d}));
+  const part=el("section","",{className:"side"});part.append(el("h3",side==="before"?"Ce que tu connais":p.whole?"La version enrichie":"La nouveauté"),button(side==="before"?"hearBefore":"hearAfter",timer&&shownAt.side===side?"Arrêter":"Écouter",()=>hear(side)),box);return part;
+ };
+ const now=lesson[shownAt.side],x=now.items[shownAt.i].chord,r=now.roles[shownAt.i],line=el("p","",{id:"lessonWhy"});
+ line.append(el("b",x.symbol),el("span",(r.role?" · "+r.role+".":" · "+x.roman+".")+(r.why?" "+r.why:"")));
+ const said=(title,text)=>{const d=el("p","");d.append(el("b",title),el("span",text));return d};
+ $("lesson").replaceChildren(el("p",p.idea,{id:"idea"}),strip("before"),strip("after"),line,
+  row(button("toSlow","Jouer à mon rythme",()=>practise("slow"),"main"),button("toLoop","En boucle avec l’accompagnement",()=>practise("loop"))),said("À écouter : ",p.listen),said("Où la trouver : ",p.where));
+}
+function paintLessonKeys(){
+ const now=lesson[shownAt.side],v=now.voices[shownAt.i],{like,role}=now.roles[shownAt.i],ref=like&&familyChord(like.p,like.s,v.chord.key),pcs=ref?new Set([ref.rootPc,...ref.tones.filter(t=>["3","♭3","5","♭7","6","♭9"].includes(t.degree)&&(ref.need.includes(t)||t.degree==="5")).map(t=>t.pc)]):new Set();
+ const marks=name(v.chord,v.midis.map(n=>[n,pcs.has(n%12)?"correct":"held"]));for(const m of marks.values())m.badge="";
+ keyboard.show(marks,v.chord.symbol+(ref?". En vert : les notes de "+ref.symbol+".":role?", "+role+".":"."));
 }
 
 // ---- À ton rythme
@@ -80,6 +125,7 @@ session.subscribe({
  },
  onPedal(){
   if(help.closed()||cal.active||run)return;
+  if(S.mode==="learn")return practise("slow");
   if(S.mode==="loop")return void toggleLoop();
   act(notes());
  },
@@ -115,7 +161,7 @@ function tick(elapsed){
  if(b!==run.beat){run.beat=b;[...$("beats")?.children||[]].forEach((d,i)=>d.classList.toggle("on",b>=0&&b%4===i));dirty=true}
  if(now!==-1&&now!==run.now){
   const c=chords[now];if(c.tour!==run.tour){run.tour=c.tour;marks={}}
-  if(c.chord.key!==key){key=c.chord.key;items=expandGrid(store.grid,{key,rootless:rootless()});examples=leadVoices(items.map(i=>i.chord))}
+  if(c.chord.key!==key){key=c.chord.key;derive()}
   run.now=now;dirty=true;
  }
  if(dirty)paintLoop();
@@ -133,7 +179,7 @@ function finish(mine){
 
 // ---- Affichage
 const keyboard=createKeyboard($("keyboard"),{base:[36,72],captioned:true,onKey(n){
- if(run||S.mode==="loop")return;
+ if(run||S.mode==="loop"||S.mode==="learn")return;
  if(touched.has(n))touched.delete(n);else{touched.add(n);praise="";notice="";kept=null;if(checked&&!checked.ok)checked=null}
  recent=notes();render();
 }});
@@ -145,6 +191,7 @@ function name(chord,list){
  return new Map(list.map(([n,state])=>{const t=names.get(n%12);return [n,{state,name:t?t.name:chord?nameOn(chord,n):noteInKey(n,k),degree:t?t.degree:""}]}));
 }
 function paintKeys(){
+ if(S.mode==="learn")return paintLessonKeys();
  const chord=run?run.line.chords[Math.max(0,run.now)].chord:S.mode==="write"?null:checked?.chord||items[at]?.chord,held=notes();
  if(checked)return keyboard.show(name(chord,[...checked.marks]));
  const e=S.example&&chord&&S.mode!=="write"&&(kept||!held.length)?examples.find(x=>x.chord.symbol===chord.symbol):null,model=name(chord,(e?.midis||[]).map(n=>[n,"missing"]));
@@ -154,7 +201,7 @@ function paintKeys(){
 function paintBars(current){
  const grid=store.grid,shift=pitchOf(key)-pitchOf(grid.key),writing=S.mode==="write",host=$("bars");
  const cell=(chord,b,slot,half)=>{
-  const id=b+"."+slot,button=el("button","",{type:"button",className:half?"half":""}),c=chord&&familyChord(chord.p+shift,chord.s,key);
+  const id=b+"."+slot,button=el("button","",{type:"button",className:half?"half":""}),c=chord&&(items.find(x=>x.cells.includes(id))?.chord||familyChord(chord.p+shift,chord.s,key));
   button.append(el("b",c?c.symbol:"%"),el("span",c?c.roman:""));button.dataset.s=marks[id]||"";
   button.setAttribute("aria-label","Mesure "+(b+1)+(half?", accord "+(slot+1):"")+" : "+(c?c.symbol:"répète l’accord précédent"));
   if(writing?cursor.bar===b&&cursor.slot===slot:current===id)button.setAttribute("aria-current","true");
@@ -172,13 +219,13 @@ function paintBars(current){
  const now=host.querySelector("[aria-current]"); // défilement limité à la grille, la page ne bouge pas
  if(now){const a=now.getBoundingClientRect(),h=host.getBoundingClientRect();if(a.bottom>h.bottom)host.scrollTop+=a.bottom-h.bottom+(run?a.height:0);else if(a.top<h.top)host.scrollTop-=h.top-a.top}
 }
-function paintChord(chord,next){
+function paintChord(chord,next,role=""){
  $("symbol").textContent=chord?chord.symbol:"…";
- $("roman").textContent=chord?[chord.roman+" en "+chord.key,chord.secondary,next?"ensuite "+next.symbol:""].filter(Boolean).join(" · "):"";
+ $("roman").textContent=chord?[chord.roman+" en "+chord.key,role,next?"ensuite "+next.symbol:""].filter(Boolean).join(" · "):"";
 }
 function paintLoop(){
  const {chords}=run.line,n=Math.max(0,run.now),c=chords[n],bar=Math.max(0,Math.floor((run.beat-4)/4))%store.grid.bars.length,half=run.beat>=4&&run.beat%4>=2&&store.grid.bars[bar].length>1?1:0;
- paintBars(bar+"."+half);paintChord(c.chord,chords[n+1]?.chord);
+ paintBars(bar+"."+half);paintChord(c.chord,chords[n+1]?.chord,roles[n%items.length]?.role);$("why").textContent="";
  const j=run.judged.at(-1),bad=run.beat>=4&&j?.played&&!j.ok;
  $("tones").replaceChildren();$("played").textContent=bad?said(j.chord,j.notes).replace("Tu joues","Tu as joué"):"";
  $("feedback").dataset.ok=!bad;$("feedback").textContent=run.beat<4?"Décompte…":bad?j.chord.symbol+" : "+j.message:"";
@@ -202,9 +249,9 @@ function writeOptions(){
   field("Tonalité",row(select("key",keysOf(minor).map(k=>[k,k]),grid.key,relabel),select("keyMode",[["major","majeur"],["minor","mineur"]],minor?"minor":"major",v=>relabel((v==="minor"?toMinor:toMajor)(grid.key))))),
   field("Durée",select("half",[["0","1 mesure"],["1","½ mesure"]],S.half?"1":"0",v=>set({half:v==="1"}))),
   el("hr",""),el("p","Sans jouer : choisis l’accord."),row(root,type),button("put","Écrire l’accord",()=>write({p:Number(root.value),s:type.value})),
-  row(button("repeat","Répéter (%)",()=>{if(!cursor.bar)return;grid.bars[cursor.bar]=[];cursor={bar:cursor.bar+1,slot:0};last=null;store.save();load();render()}),
-   button("drop","Supprimer la mesure",()=>{if(cursor.bar<grid.bars.length)grid.bars.splice(cursor.bar,1);else grid.bars.pop();while(grid.bars.length&&!grid.bars[0].length)grid.bars.shift();cursor={bar:Math.min(cursor.bar,grid.bars.length),slot:0};last=null;grid.best=0;store.save();load();render()})),
-  more("Gérer les grilles",row(button("new","Nouvelle grille",()=>{store.add({name:"Nouvelle grille",key:grid.key,tempo:100,bars:[]});setMode("write")}),button("copy","Dupliquer",()=>{store.add({...grid,name:(grid.name+" (copie)").slice(0,40)});setMode("write")})),
+  row(button("repeat","Répéter (%)",()=>{if(!cursor.bar)return;grid.bars[cursor.bar]=[];store.touch();cursor={bar:cursor.bar+1,slot:0};last=null;store.save();load();render()}),
+   button("drop","Supprimer la mesure",()=>{if(cursor.bar<grid.bars.length)grid.bars.splice(cursor.bar,1);else grid.bars.pop();while(grid.bars.length&&!grid.bars[0].length)grid.bars.shift();cursor={bar:Math.min(cursor.bar,grid.bars.length),slot:0};last=null;store.touch();store.save();load();render()})),
+  more("Gérer les grilles",row(button("new","Nouvelle grille",()=>{store.add({name:"Nouvelle grille",key:grid.key,tempo:100,bars:[]});setMode("write")}),button("copy","Dupliquer",()=>{store.add({...grid,from:undefined,name:(grid.name+" (copie)").slice(0,40)});setMode("write")})),
   row(button("remove","Supprimer la grille",()=>{if(confirm("Supprimer « "+grid.name+" » ?")){store.remove();setMode("write")}})),
   row(button("export","Exporter",()=>{const a=el("a","",{href:URL.createObjectURL(new Blob([store.export()],{type:"application/json"})),download:"mes-grilles.json"});a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}),
    button("import","Importer",()=>{const f=el("input","",{type:"file",accept:".json,application/json"});f.onchange=async()=>{const r=store.import(await f.files[0].text());if(r.added)setMode("write");notice=r.added?r.added+" grille(s) ajoutée(s).":r.found?"Ces grilles sont déjà là.":"Aucune grille lisible dans ce fichier.";render()};f.click()})))];
@@ -233,23 +280,32 @@ function paintReport(){
   el("p",[report.tours?report.tours+(report.tours>1?" tours complets":" tour complet")+" sans faute.":"",report.record?"Nouveau record : "+report.tempo+".":"",report.weak.length?"À revoir :":""].filter(Boolean).join(" ")),ul);
 }
 let drawn="";
+function paintTopics(){
+ const pick=$("topic"),best=p=>store.grids.find(g=>g.from===p.id)?.best,i=PROGRESSIONS.indexOf(topic());
+ pick.replaceChildren(...GROUPS.map(g=>{const box=el("optgroup","");box.label=g.name;box.append(...g.items.map(p=>new Option((PROGRESSIONS.indexOf(p)+1)+". "+p.title+(best(p)?" ✓ "+best(p):""),p.id)));return box}));
+ pick.value=S.topic;$("topicBack").disabled=i===0;$("topicNext").disabled=i===PROGRESSIONS.length-1;
+}
+const turn=step=>{openLesson(PROGRESSIONS[PROGRESSIONS.indexOf(topic())+step].id);keyboard.reset();render()};
 function render(){
- const grid=store.grid,writing=S.mode==="write";
+ const grid=store.grid,writing=S.mode==="write",learn=S.mode==="learn";if(learn&&lesson?.p.id!==S.topic)openLesson(S.topic);
  document.body.dataset.link=session.link;$("connectText").textContent=linkText(session);
  $("modes").replaceChildren(...MODES.map(([id,t])=>{const b=button("",t,()=>setMode(id));b.dataset.mode=id;b.setAttribute("aria-pressed",S.mode===id);return b}));
  $("goal").firstElementChild.textContent=GRID_HELP[S.mode].line;
  options($("grid"),store.grids.map((g,i)=>[i,g.name]),store.at);$("grid").disabled=!!run;
+ $("grid").hidden=$("info").hidden=$("bars").hidden=learn;$("topicBox").hidden=$("lesson").hidden=!learn;$("explain").hidden=learn||writing||!!run||!grid.from;document.body.dataset.mode=S.mode;
  $("info").textContent=(grid.bars.length>1?grid.bars.length+" mesures":grid.bars.length+" mesure")+(grid.best?" · sans faute à "+grid.best:"");
  // Ne pas reconstruire un champ que l'on est en train de modifier.
  const view=[S.mode,!!run,store.at].join();
  if(view!==drawn||!$("options").contains(document.activeElement)||!["text","range"].includes(document.activeElement.type))$("options").replaceChildren(...(drawn=view,writing?writeOptions():playOptions()),...(error?[el("p",error,{className:"warn"})]:[]));
- $("pedal").hidden=S.mode==="loop";$("report").hidden=!report||!!run;$("play").hidden=!!report&&!run;$("readings").replaceChildren();
+ $("options").hidden=learn;$("pedal").hidden=learn||S.mode==="loop";$("report").hidden=!report||!!run;$("play").hidden=learn||!!report&&!run;$("readings").replaceChildren();
+ if(learn){paintTopics();paintLesson();return paintKeys()}
  if(run)return paintLoop();
- const feedback=$("feedback");delete feedback.dataset.ok;feedback.textContent="";$("played").textContent="";$("tones").replaceChildren();
+ const feedback=$("feedback");delete feedback.dataset.ok;feedback.textContent="";$("played").textContent=$("why").textContent="";$("tones").replaceChildren();
  let now="",action="Valider",disabled=!checked&&!notes().length&&!recent.length;
  if(writing){
   paintBars();const list=notes(),read=list.length?readings(list,grid.key):[],shown=read[0]||(last&&grid.bars[last.from.bar]?.[last.from.slot])||grid.bars[cursor.bar]?.[cursor.slot];
-  paintChord(shown&&familyChord(shown.p,shown.s,grid.key));
+  const cell=last&&!list.length?last.from:cursor,n=list.length?-1:items.findIndex(x=>x.cells.includes(cell.bar+"."+cell.slot));
+  paintChord(shown&&(items[n]?.chord||familyChord(shown.p,shown.s,grid.key)),null,roles[n]?.role);$("why").textContent=roles[n]?.why||"";
   if(!shown)$("roman").textContent=list.length?"Accord non reconnu":"Mesure "+(cursor.bar+1)+" à écrire";
   feedback.textContent=notice||(last&&!list.length?"Écrit mesure "+(last.from.bar+1)+".":"");
   if(last&&!list.length&&last.options.length>1){
@@ -257,19 +313,21 @@ function render(){
   }
   now=list.length?"Garde l’accord et appuie à gauche pour l’écrire.":"Joue l’accord de la mesure "+(cursor.bar+1)+".";action="Écrire l’accord joué";
  }else if(S.mode==="slow"){
-  const item=items[at];paintBars(item?.cells[0]);paintChord(item?.chord,items[at+1]?.chord);
+  const item=items[at];paintBars(item?.cells[0]);paintChord(item?.chord,items[at+1]?.chord,roles[at]?.role);if(!checked)$("why").textContent=roles[at]?.why||"";
   if(!item){feedback.textContent="Cette grille est vide. Ouvre « Écrire ».";disabled=true}
   else if(checked){
    $("tones").replaceChildren(...checked.chord.need.map(t=>{const li=el("li","");li.append(el("b",t.name),el("span",t.degree+(t.or?" ou "+t.or[0].degree:"")));return li}));
    $("played").textContent=checked.ok?"":said(checked.chord,checked.notes)+".";feedback.dataset.ok=checked.ok;feedback.textContent=checked.ok?("Juste. "+checked.tip).trim():checked.message;
    now=checked.ok?"Relâche les touches pour continuer.":"Corrige l’accord, puis appuie de nouveau.";action=checked.ok?"Continuer":"Réessayer";
   }else{if(praise)feedback.dataset.ok=true;feedback.textContent=praise;now=notes().length?"Garde l’accord et appuie à gauche pour valider.":"Joue "+item.chord.symbol+(rootless()?", avec ou sans fondamentale.":".")}
- }else{paintBars();if(report)paintReport();else{paintChord(items[0]?.chord,items[1]?.chord);feedback.textContent=items.length?"":"Cette grille est vide. Ouvre « Écrire »."}}
+ }else{paintBars();if(report)paintReport();else{paintChord(items[0]?.chord,items[1]?.chord,roles[0]?.role);feedback.textContent=items.length?"":"Cette grille est vide. Ouvre « Écrire »."}}
  panel.show({now,action,disabled});paintKeys();
 }
 $("grid").onchange=e=>{store.pick(Number(e.target.value));setMode(S.mode)};
+$("topic").onchange=e=>{openLesson(e.target.value);keyboard.reset();render()};$("topicBack").onclick=()=>turn(-1);$("topicNext").onclick=()=>turn(1);
+$("explain").onclick=()=>{set({topic:store.grid.from});setMode("learn")};
 $("connect").onclick=()=>session.connect();
 $("help").onclick=()=>{if(run)finish(run);help.show(S.mode)};
-document.addEventListener("visibilitychange",()=>{if(document.hidden&&run)finish(run)});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)return;if(run)finish(run);if(timer){silence();render()}});
 addEventListener("resize",()=>{run?paintLoop():render()});
 setMode(S.mode);

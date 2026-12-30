@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="./src/piano-kit.css?v=2">
 <link rel="stylesheet" href="./src/live-piano.css?v=3">
 <link rel="stylesheet" href="./src/cadence-route.css?v=3">
-<link rel="stylesheet" href="./src/grid.css?v=1">
+<link rel="stylesheet" href="./src/grid.css?v=2">
 </head>
 <body class="route grids">
 <header>
@@ -19,18 +19,21 @@
 </header>
 <main>
  <section id="sheet">
-  <div id="which"><select id="grid" aria-label="Grille"></select><span id="info"></span></div>
+  <div id="which"><select id="grid" aria-label="Grille"></select><span id="info"></span><button id="explain" type="button">Revoir l’explication</button>
+   <div id="topicBox"><button id="topicBack" type="button" aria-label="Progression précédente">←</button><select id="topic" aria-label="Progression"></select><button id="topicNext" type="button" aria-label="Progression suivante">→</button></div></div>
   <div id="bars" aria-label="Mesures"></div>
  </section>
  <section id="stage">
   <div id="play">
    <h1 id="symbol"></h1>
    <p id="roman"></p>
+   <p id="why"></p>
    <ul id="tones" aria-label="Notes et degrés"></ul>
    <p id="played" role="status"></p>
    <p id="feedback" role="status"></p>
    <div id="readings"></div>
   </div>
+  <div id="lesson" hidden></div>
   <div id="report" hidden></div>
  </section>
  <aside>
@@ -39,6 +42,6 @@
  </aside>
 </main>
 <section id="board" class="piano-board" aria-label="Clavier"><div id="keyboard"></div></section>
-<script type="module" src="./src/grid-ui.js?v=1"></script>
+<script type="module" src="./src/grid-ui.js?v=2"></script>
 </body>
 </html>

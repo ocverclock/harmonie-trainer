@@ -14,7 +14,7 @@ async function open(name,viewport,path="/grilles.html"){
  });
  await page.goto(base+path);await page.locator("#connect").click();await page.waitForFunction(()=>document.body.dataset.link==="connected");
  const send=(...d)=>page.evaluate(d=>window.send(...d),d);
- return {page,send,text:s=>page.locator(s).innerText(),mode:m=>page.locator("[data-mode="+m+"]").click(),bars:async()=>(await page.locator(".bar b").allInnerTexts()).join(" "),
+ return {page,send,text:s=>page.locator(s).innerText(),mode:m=>page.locator("[data-mode="+m+"]").click(),bars:async()=>(await page.locator("#bars .bar b").allInnerTexts()).join(" "),
   async pedal(){await send(0xb0,67,127);await send(0xb0,67,0)},
   async chord(...n){for(const x of n)await send(0x90,x,80);await this.pedal()},async release(...n){for(const x of n)await send(0x80,x,0)},
   shot:async s=>{if(shots)await page.screenshot({path:shots+"/g-"+name+"-"+s+".png"})},
@@ -37,9 +37,22 @@ async function writeAndSlow(name,viewport){
  for(const c of [[53,57,60],[43,53,59],[41,47],[52,59,62]]){await t.chord(...c);assert.match(await t.text("#feedback"),/^Juste/);await t.release(...c);assert.equal(await page.locator(".key[data-state=correct]").count(),c.length,"accord joué encore affiché")}
  await t.shot("garde");assert.equal(await t.text("#symbol"),"Cm7","tour suivant un ton plus bas");
  await t.chord(36,52,58);assert.equal(await t.text("#played"),"Tu joues C7 sans quinte.".replace("Tu joues","Avec la basse C, cela donne"));await t.shot("rythme-libre");await t.release(36,52,58);
- await page.locator("#help").click();assert.equal(await page.locator("#helpTabs button").count(),3);await t.pedal();assert.equal(await page.locator("#helpBox").isVisible(),false);
+ await page.locator("#help").click();assert.equal(await page.locator("#helpTabs button").count(),4);await t.pedal();assert.equal(await page.locator("#helpBox").isVisible(),false);
  await t.mode("write");await page.locator("#options summary").click();await page.locator("#remove").click();assert.equal(await page.locator("#grid option").count(),4);
  await t.mode("loop");await t.shot("boucle");await t.end();
+}
+async function learn(name,viewport){
+ const t=await open(name,viewport),{page}=t,state=s=>page.locator(".key[data-state="+s+"]").count();
+ assert.equal(await page.locator("#topic option").count(),13,"ouverture sur Découvrir");assert.equal(await page.locator("#topicBack").isDisabled(),true);await t.shot("decouvrir-1");
+ await page.locator("#topicNext").click();assert.match(await t.text("#idea"),/Chaque dominante/);
+ await page.locator("#topic").selectOption("triton");assert.match(await t.text("#lessonWhy"),/D♭7 · remplace G7\./);assert.equal(await state("correct"),2,"F et C♭ communs");await t.shot("decouvrir-triton");
+ assert.match(await t.text(".board-note"),/En vert : les notes de G7/);
+ await page.locator("#hearBefore").click();await page.waitForFunction(()=>/^G7/.test(document.getElementById("lessonWhy").textContent),null,{timeout:6000});assert.equal(await t.text("#hearBefore"),"Arrêter");await page.locator("#hearBefore").click();assert.equal(await t.text("#hearBefore"),"Écouter");
+ await page.locator("#topic").selectOption("parker");await t.shot("decouvrir-parker");
+ await page.locator("#topic").selectOption("backdoor");await t.pedal();assert.equal(await t.bars(),"Dm7 G7 Cmaj7 % Fm7 B♭7 Cmaj7 %");assert.equal(await state("missing"),3);
+ for(const c of [[53,57,60],[53,59,62],[52,59,62]]){await t.chord(...c);await t.release(...c)}
+ assert.match(await t.text("#roman"),/II du backdoor/);assert.match(await t.text("#why"),/A♭ vient du mode mineur/);await t.shot("backdoor");
+ await page.locator("#explain").click();assert.equal(await page.locator("#topic").inputValue(),"backdoor");await page.locator("#toLoop").click();assert.equal(await page.locator("#go").isVisible(),true);await t.end();
 }
 async function loop(){
  const t=await open("loop",{width:800,height:1200}),{page}=t;
@@ -59,4 +72,4 @@ async function loop(){
  await page.locator("#output").selectOption("audio");await page.locator("#go").click();await page.waitForFunction(()=>document.querySelector("#beats .on"));await page.locator("#go").click();assert.equal(await t.text("#go"),"Démarrer");
  await t.end();
 }
-try{await Promise.all([writeAndSlow("portrait",{width:800,height:1200}),writeAndSlow("paysage",{width:1280,height:720}),writeAndSlow("telephone",{width:375,height:812}),loop()])}finally{await browser.close()}
+try{await Promise.all([writeAndSlow("portrait",{width:800,height:1200}),writeAndSlow("paysage",{width:1280,height:720}),writeAndSlow("telephone",{width:375,height:812}),loop(),learn("d-portrait",{width:800,height:1200}),learn("d-paysage",{width:1280,height:720}),learn("d-telephone",{width:375,height:812})])}finally{await browser.close()}

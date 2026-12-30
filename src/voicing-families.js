@@ -33,8 +33,11 @@ export function chordAt(levelId,key,index){
   right:pick((data.right||data.need)[index])};
 }
 // N'importe quel accord d'une grille : notes admises et notes exigées selon sa famille.
-export function familyChord(pc,suffix,key,{rootless=false}={}){
- const root=noteInKey(mod(pc),key),own=buildChord(root,suffix).tones,has=d=>own.some(t=>t.degree===d);
+// Un diminué qui monte s'écrit avec un dièse (C♯°7 vers Dm7) : c'est l'accord d'avant, haussé.
+function raisedRoot(pc,key){const low=noteInKey(mod(pc-1),key);return low.endsWith("♭")?low.slice(0,-1):low.endsWith("♯")?null:low+"♯"}
+export function familyChord(pc,suffix,key,{rootless=false,rising=false}={}){
+ const degree=mod(pc-pitchOf(key)),sharp=suffix==="°7"&&(rising&&degree===3||[1,8].includes(degree))?raisedRoot(pc,key):null;
+ const root=sharp||noteInKey(mod(pc),key),own=buildChord(root,suffix).tones,has=d=>own.some(t=>t.degree===d);
  let colors,core,free=false;
  if(has("♭♭7"))[colors,core,free]=["1 ♭3 ♭5 ♭♭7 7 9 11 ♭13","♭3 ♭5 ♭♭7",true];
  else if(has("♭5"))[colors,core,free]=["1 ♭3 ♭5 ♭7 9 11 ♭13",has("♭7")?"♭3 ♭7":"♭3 ♭5",true];
@@ -53,7 +56,7 @@ export function familyChord(pc,suffix,key,{rootless=false}={}){
  const rest=own.map(o=>tones.find(t=>t.pc===o.pc)).filter(t=>!["1","5"].includes(t.degree)&&!core.some(c=>c.pc===t.pc||c.or?.some(o=>o.pc===t.pc)));
  const middle=rest.at(-1)||tones.find(t=>/^[♭♯]?5$/.test(t.degree));
  const right=[...new Map([core[0],middle,core.at(-1),tones[0]].map(t=>[t.pc,t])).values()].slice(0,3);
- const roman=romanOf({root,suffix},key);
+ const roman=romanOf({root,suffix},key);if(sharp)roman.text="♯"+romanOf({root:noteInKey(mod(pc-1),key),suffix},key).text;
  return {key,root,rootPc:mod(pc),suffix,symbol:root+suffix,roman:roman.text,secondary:roman.secondary,tones,core,need:[...core,...rest],rootless,rootFree:!rootless||free,right};
 }
 // Degré d'une note étrangère à l'accord, pour la comparer à celle attendue.

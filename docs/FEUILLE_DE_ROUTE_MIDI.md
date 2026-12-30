@@ -50,4 +50,4 @@ Celles de [`AGENT_WORK_LOG.md`](AGENT_WORK_LOG.md) : branche dédiée, compte re
 - **Priorité : une pédagogie progressive et ludique, qui relie l'ensemble.** Proposition : [`PARCOURS_PEDAGOGIQUE.md`](PARCOURS_PEDAGOGIQUE.md).
 
 ## Prochaine action
-Essai au piano de « Mes grilles », du mineur et du correcteur tolérant (portrait). Restent à confirmer : contrebasse MIDI et retard mesuré. Ensuite : nouvel accueil qui relie les écrans, export du suivi, puis dominantes secondaires.
+Essai au piano de l'onglet « Découvrir ». Ensuite, dans cet ordre : nouvel accueil qui relie tout (« Continuer », la route, « Explorer »), avec le suivi II–V–I et grilles inclus dans l'export ; puis révision des points faibles. Restent à confirmer : contrebasse MIDI et retard mesuré.
