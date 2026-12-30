@@ -298,3 +298,8 @@ Copier ce bloc **à chaque jalon significatif** et le compléter avec des élém
 - Vérifié : `npm test` et les 12 scripts Chromium, dont `tests/home-browser.mjs` (sauvegarde puis restauration sur un navigateur vide). **Non vérifié** : tablette réelle, fichier téléchargé sur Android.
 - Validation demandée : fusion dans `main`.
 - **Suite** : fusion demandée par l'utilisateur, publié.
+
+### 2026-12-30 — Prof en direct, version sans serveur (branche `claude/prof`)
+- Bouton « Prof » : « Copier ma réponse » ou « Partager… » vers une conversation avec Claude, puis suite courte.
+- Vérifié : `npm test`, les 13 scripts Chromium, dont `tests/prof-browser.mjs`. Deux textes copiés ont été soumis à un Claude sans autre contexte : réponses justes, notes contrôlées à la main. **Non vérifié** : copie et partage sur la tablette réelle.
+- Validation demandée : fusion dans `main`.

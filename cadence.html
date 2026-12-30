@@ -8,12 +8,13 @@
 <link rel="stylesheet" href="./src/piano-kit.css?v=2">
 <link rel="stylesheet" href="./src/live-piano.css?v=3">
 <link rel="stylesheet" href="./src/cadence-route.css?v=3">
+<link rel="stylesheet" href="./src/prof.css">
 </head>
 <body class="route">
 <header>
  <a href="./index.html">← Accueil</a>
  <div class="modes" id="modes" role="group" aria-label="Temps de travail"></div>
- <div id="goal"><p></p><button id="help" type="button">Je fais quoi ?</button></div>
+ <div id="goal"><p></p><button id="help" type="button">Je fais quoi ?</button><button id="ask" type="button" aria-label="Demander au prof">Prof</button></div>
  <button id="connect" type="button"><span id="dot"></span><span id="connectText">Connecter le piano</span></button>
 </header>
 <main>
@@ -42,6 +43,6 @@
  </aside>
 </main>
 <section id="board" class="piano-board" aria-label="Clavier"><div id="keyboard"></div></section>
-<script type="module" src="./src/cadence-route.js?v=5"></script>
+<script type="module" src="./src/cadence-route.js?v=6"></script>
 </body>
 </html>

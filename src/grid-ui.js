@@ -10,6 +10,8 @@ import {createGridStore,expandGrid,writeChord,readings,keyFrom} from "./grid-sto
 import {swingTimeline,createAudioSink,createMidiSink,createPlayer} from "./backing.js?v=3";
 import {judgeWindow} from "./timing.js?v=2";
 import {createCalibration} from "./calibration.js";
+import {entryOf} from "./prof-text.js";
+import {createProf} from "./prof.js";
 import {GRID_HELP,GRID_TABS as MODES,createHelp} from "./route-help.js?v=4";
 
 const $=id=>document.getElementById(id);
@@ -31,6 +33,14 @@ let cursor={bar:0,slot:0},last=null,run=null,report=null,error="",notice="";
 let kept=null; // dernier accord validé ou écrit, affiché jusqu'à la prochaine touche
 const touched=new Set(),notes=()=>[...new Set([...session.held,...touched])].sort((a,b)=>a-b);
 const rootless=()=>S.bass==="band";
+// Prof : chaque accord vérifié est gardé, pour être copié vers Claude.
+const place=()=>"Grille « "+store.grid.name+" ». Onglet "+MODES.find(m=>m[0]===S.mode)[1]+(S.mode==="loop"?", tempo "+store.grid.tempo:"");
+const barsText=(bars,list)=>bars.map((bar,b)=>bar.length?bar.map((_,slot)=>list.find(x=>x.cells.includes(b+"."+slot))?.chord.symbol).join(" "):"%").join(" | ");
+const roleLines=(list,why)=>list.flatMap((x,i)=>why[i]?.role?["- "+x.chord.symbol+" : "+why[i].role+". "+why[i].why]:[]);
+const prof=createProf({button:$("ask"),onOpen(){if(run)finish(run);if(timer){silence();render()}},context(){
+ if(S.mode==="learn"){const {p,before,after}=lesson;return {title:"Progression « "+p.title+" », en "+p.key+". Onglet Découvrir.",entries:[],about:[p.idea,"Version que je connais : "+barsText(p.before,before.items)+".","Version nouvelle : "+barsText(p.after,after.items)+".",...roleLines(after.items,after.roles)]}}
+ return {title:place()+".",span:items.length,about:items.length?["Mesures, en "+key+" : "+barsText(store.grid.bars,items)+".",rootless()?"L’accompagnement joue la basse : ma fondamentale est facultative.":"Je joue la basse.",...roleLines(items,roles).filter((x,i,a)=>a.indexOf(x)===i)]:["Elle est encore vide."]};
+}});
 const said=(chord,list)=>describePlayed(list,chord.key,{root:chord.rootPc,bass:chord.rootless?chord.rootPc:null});
 
 function derive(){items=expandGrid(store.grid,{key,rootless:rootless()});examples=leadVoices(items.map(i=>i.chord));roles=rolesOf(items)}
@@ -111,7 +121,7 @@ function act(list){
  if(!list.length){if(checked?.ok)advance();else if(checked){checked=null;touched.clear();recent=[]}return render()}
  if(checked?.ok){if(checked.notes.join()===list.join())return;const same=[...touched];advance();same.forEach(n=>touched.add(n))}
  const chord=items[at].chord;praise="";kept=null;
- checked={...gradeVoicing(chord,list,{relaxed:true}),notes:list,chord};if(!checked.ok)mark(items[at],"bad");
+ checked={...gradeVoicing(chord,list,{relaxed:true}),notes:list,chord};prof.add(entryOf(chord,list,{ok:checked.ok,message:checked.message,where:place()}));if(!checked.ok)mark(items[at],"bad");
  render();
 }
 session.subscribe({
@@ -123,7 +133,7 @@ session.subscribe({
   render();
  },
  onPedal(){
-  if(help.closed()||cal.active||run)return;
+  if(help.closed()||prof.closed()||cal.active||run)return;
   if(S.mode==="learn")return practise("slow");
   if(S.mode==="loop")return void toggleLoop();
   act(notes());
@@ -152,7 +162,7 @@ function tick(elapsed){
   const c=chords[run.done++];if(!S.check)continue;
   const r=judgeWindow(run.history,c.t-beat/2,c.end-beat/2,n=>gradeVoicing(c.chord,n,{relaxed:true}));
   run.history=run.history.filter(h=>h.t>=c.end-beat/2);
-  if(r.played){run.judged.push({...r,chord:c.chord,bar:c.bar,tour:c.tour});if(c.tour===run.tour)mark(c,r.ok?"ok":"bad")}
+  if(r.played){run.judged.push({...r,chord:c.chord,bar:c.bar,tour:c.tour});prof.add(entryOf(c.chord,r.notes,{ok:r.ok,message:r.message,late:route.timing[output()]?r.at-c.t:null,where:place()}));if(c.tour===run.tour)mark(c,r.ok?"ok":"bad")}
   else run.judged.push({played:false,tour:c.tour});
   dirty=true;
  }

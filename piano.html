@@ -7,6 +7,7 @@
 <title>Piano en direct — Harmonie Trainer</title>
 <link rel="stylesheet" href="./src/piano-kit.css?v=2">
 <link rel="stylesheet" href="./src/live-piano.css?v=3">
+<link rel="stylesheet" href="./src/prof.css">
 </head>
 <body>
 <header>
@@ -15,6 +16,7 @@
   <button id="modeExercise" type="button">II–V–I guidé</button><button id="modeFree" type="button">Jeu libre</button>
  </div>
  <div class="keysel"><label for="tonic">Tonalité</label><select id="tonic"></select><select id="keyMode" aria-label="Mode de la tonalité"><option value="major">majeur</option><option value="minor">mineur</option></select></div>
+ <button id="ask" type="button" aria-label="Demander au prof">Prof</button>
  <button id="connect" type="button"><span id="dot"></span><span id="connectText">Connecter le piano</span></button>
 </header>
 <main>
@@ -33,6 +35,6 @@
  <p id="legend"><span data-state="held">Tenue</span><span data-state="correct">✓ Juste</span><span data-state="extra">× En trop</span><span data-state="missing">+ Manquante</span></p>
  <div id="keyboard"></div>
 </section>
-<script type="module" src="./src/live-piano.js?v=7"></script>
+<script type="module" src="./src/live-piano.js?v=8"></script>
 </body>
 </html>

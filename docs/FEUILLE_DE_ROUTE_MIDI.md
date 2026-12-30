@@ -50,4 +50,4 @@ Celles de [`AGENT_WORK_LOG.md`](AGENT_WORK_LOG.md) : branche dédiée, compte re
 - **Priorité : une pédagogie progressive et ludique, qui relie l'ensemble.** Proposition : [`PARCOURS_PEDAGOGIQUE.md`](PARCOURS_PEDAGOGIQUE.md).
 
 ## Prochaine action
-Essai de l'accueil et de la sauvegarde sur la tablette. Ensuite, au choix de l'utilisateur : usage hors ligne, prof en direct (« Copier ma réponse »), ou habillage commun des anciens écrans. Restent à confirmer : contrebasse MIDI et retard mesuré.
+Essai du bouton « Prof » (étape 5) pendant quelques séances. Si l'échange aide vraiment mais que le copier-coller lasse, étudier l'étape 6 (connecteur). Sinon : usage hors ligne, ou habillage commun des anciens écrans. Restent à confirmer : contrebasse MIDI, retard mesuré, fichier de sauvegarde sur Android.

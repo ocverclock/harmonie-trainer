@@ -99,6 +99,13 @@ Les identifiants des 89 exercices et la progression enregistrée sont conservés
 - **Ta sauvegarde** (`src/backup.js`) : un seul fichier pour tout ; restaurer complète sans rien effacer. Accepte aussi les anciens fichiers. Rappel après 14 jours.
 - Limite : les anciens écrans gardent leur habillage clair et leur propre suivi.
 
+## Prof : ce qui est codé (`src/prof.js`, `src/prof-text.js`)
+- Bouton « Prof » sur II–V–I, Mes grilles et Piano en direct. Il prépare un texte à coller dans une conversation avec Claude ; rien ne part tout seul.
+- Le texte contient : la question (quatre au choix, ou libre), l'exercice, les accords joués depuis le dernier envoi (notes, octaves, degrés, justesse, essais), les mouvements entre accords justes, les étapes acquises et les consignes de réponse.
+- « Suite de la même conversation » (coché pendant trois heures après un envoi) : texte court, sans les consignes.
+- Principe : les faits sont calculés par l'application ; Claude juge la disposition, la conduite des voix et choisit la suite.
+- Limites : copier-coller à chaque échange ; le journal des accords disparaît quand la page est rechargée ; pas branché sur les anciens écrans (Mes voicings, Atelier jazz, Parcours).
+
 ## Mes grilles : ce qui est codé (`grilles.html`)
 - **Découvrir** (`src/progressions.js`) : 13 progressions dans un ordre conseillé, chacune comparée à la version déjà connue : dominante secondaire, dominantes en chaîne, diminué de passage, IV mineur, backdoor, triton, ♭VI7 en mineur, II–V du substitut, anatole et substituts, Dameron, anatole enrichi, blues à la Parker, Coltrane. Raison : l'utilisateur a demandé ces progressions **sans les connaître** ; une grille sans explication ne suffisait pas.
 - Chaque leçon : une idée, « Écouter » avant et après, notes communes en vert au clavier, puis les deux versions à jouer à la suite, à son rythme ou en boucle.

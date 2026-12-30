@@ -3,6 +3,8 @@ import {createPedalPanel} from "./pedal-panel.js?v=2";
 import {nameChord,romanOf,cadence,noteInKey,pitchOf,INTERVALS,MAJOR_KEYS,MINOR_KEYS,describePlayed} from "./chord-name.js?v=2";
 import {chordAt,gradeVoicing} from "./voicing-families.js?v=2";
 import {createKeyboard,keep} from "./live-keyboard.js?v=4";
+import {entryOf} from "./prof-text.js";
+import {createProf} from "./prof.js";
 
 const $=id=>document.getElementById(id),STORE="harmonie-piano-live-v1";
 const state={mode:"exercise",tonic:"C",keyMode:"major",grid:[]};
@@ -31,7 +33,7 @@ midi.subscribe({
   }
   render();
  },
- onPedal(){act(notes())},
+ onPedal(){if(!prof.closed())act(notes())},
  onChange(){render()}
 });
 const keyboard=createKeyboard($("keyboard"),{captioned:true,onKey(note){
@@ -39,6 +41,14 @@ const keyboard=createKeyboard($("keyboard"),{captioned:true,onKey(note){
  recent=notes();render();
 }});
 
+// Prof : le II–V–I vérifié, ou la grille notée en jeu libre.
+const tonality=()=>state.tonic+(state.keyMode==="minor"?"m":"");
+const prof=createProf({button:$("ask"),context(){
+ const tonic=state.tonic,where="en "+tonic+(state.keyMode==="minor"?" mineur":" majeur");
+ if(state.mode==="exercise")return {title:"II–V–I guidé, "+where+".",about:["Accords : "+cadence(tonic,state.keyMode).map(c=>c.symbol).join(" | ")+"."]};
+ const entries=state.grid.flatMap(m=>{const c=nameChord(m,tonic)[0];return c?[entryOf({...c,roman:romanOf(c,tonic).text,key:tonality(),rootPc:pitchOf(c.root)},m)]:[]});
+ return {title:"Jeu libre, "+where+". L’application nomme les accords d’après mes notes, sans rien corriger.",entries,span:16};
+}});
 const panel=createPedalPanel($("pedal"),midi,{showConnect:false,offlineHint:"Sans piano : touche les notes à l’écran, puis Valider.",
  onAction:()=>act(checked?[]:notes().length?notes():recent)});
 function marksOf(list,tones){
@@ -65,6 +75,7 @@ function act(list){
  const target=cadence(state.tonic,state.keyMode)[step];
  const family=chordAt("four",state.tonic+(state.keyMode==="minor"?"m":""),step);
  checked={...gradeVoicing(family,list),notes:list,target,tones:family.tones};
+ prof.add(entryOf(family,list,{ok:checked.ok,message:checked.message,where:"II–V–I guidé"}));
  if(checked.ok)done[step]=true;
  render();
 }
